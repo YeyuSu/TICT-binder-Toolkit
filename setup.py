@@ -18,16 +18,6 @@ if version_file.exists():
             version = line.split('=')[1].strip().strip('"').strip("'")
             break
 
-# Read requirements
-requirements_file = Path(__file__).parent / "requirements.txt"
-requirements = []
-if requirements_file.exists():
-    requirements = [
-        line.strip() 
-        for line in requirements_file.read_text(encoding='utf-8').split('\n')
-        if line.strip() and not line.startswith('#')
-    ]
-
 setup(
     name="tict-binder-toolkit",
     version=version,
@@ -36,7 +26,7 @@ setup(
     long_description=long_description,
     long_description_content_type="text/markdown",
     url="https://github.com/yourusername/TICT-binder-Toolkit",
-    packages=find_packages(exclude=['tests', 'archive', 'examples']),
+    packages=find_packages(exclude=["tests", "tests.*", "archive", "archive.*"]),
     classifiers=[
         "Development Status :: 4 - Beta",
         "Intended Audience :: Science/Research",
@@ -50,14 +40,23 @@ setup(
         "Programming Language :: Python :: 3.11",
     ],
     python_requires=">=3.7",
-    install_requires=requirements,
+    install_requires=[
+        "numpy>=1.20.0",
+        "pandas>=1.3.0",
+        "biopython>=1.79",
+    ],
     extras_require={
         "dev": [
             "pytest>=7.0.0",
             "pytest-cov>=4.0.0",
             "flake8>=5.0.0",
-            "black>=22.0.0",
-            "mypy>=0.991",
+            "pylint>=2.15.0",
+        ],
+        "progress": [
+            "tqdm>=4.62.0",
+        ],
+        "cli": [
+            "click>=8.0.0",
         ],
     },
     entry_points={
@@ -70,6 +69,7 @@ setup(
         ],
     },
     include_package_data=True,
-    zip_safe=False,
+    package_data={
+        "tict_toolkit": ["data/*.pkl"],
+    },
 )
-
