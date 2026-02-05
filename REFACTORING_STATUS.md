@@ -22,30 +22,30 @@
 - [x] af3_filter.py - AF3 ipTM筛选
 - [x] boltz2_filter.py - Boltz2筛选
 
-## 进行中 🚧
+## 已完成 ✅
 
-### 阶段2：模块化重构（剩余部分）
+### 阶段2：模块化重构（全部完成）
 
-#### 分析模块 (tict_toolkit/analysis/) ⏳
-- [ ] interface_residues.py - 界面残基分析（蛋白-蛋白）
-- [ ] proximity_residues.py - 近邻残基分析（小分子/DNA）
-- [ ] affinity_analysis.py - 亲和力分析
+#### 分析模块 (tict_toolkit/analysis/) ✅
+- [x] interface_residues.py - 界面残基分析（蛋白-蛋白）
+- [x] proximity_residues.py - 近邻残基分析（小分子/DNA）
+- [x] affinity_analysis.py - 亲和力分析
 
-#### 突变生成模块 (tict_toolkit/mutation/) ⏳
-- [ ] generator.py - 突变生成器
-- [ ] sequence_parser.py - 序列解析工具
+#### 突变生成模块 (tict_toolkit/mutation/) ✅
+- [x] generator.py - 突变生成器
+- [x] sequence_parser.py - 序列解析工具
 
-#### YAML生成模块 (tict_toolkit/yaml_generator/) ⏳
-- [ ] generator.py - YAML生成器
+#### YAML生成模块 (tict_toolkit/yaml_generator/) ✅
+- [x] generator.py - YAML生成器
+
+### 阶段3：命令行接口 ✅
+- [x] scripts/filter_binders.py
+- [x] scripts/analyze_residues.py
+- [x] scripts/generate_mutations.py
+- [x] scripts/generate_yaml.py
+- [x] scripts/analyze_results.py
 
 ## 待完成 📋
-
-### 阶段3：命令行接口
-- [ ] scripts/filter_binders.py
-- [ ] scripts/analyze_residues.py
-- [ ] scripts/generate_mutations.py
-- [ ] scripts/generate_yaml.py
-- [ ] scripts/analyze_results.py
 
 ### 阶段4：文档和测试
 - [ ] 完善README
@@ -63,6 +63,11 @@
 
 1. `feat: 初始化项目基础结构` - 基础目录和配置文件
 2. `feat: Add utility and filtering modules` - 工具模块和筛选模块
+3. `fix: Fix import in boltz2_filter and add status doc` - 修复导入和状态文档
+4. `feat: Add analysis modules (interface, proximity, affinity)` - 分析模块
+5. `feat: Add mutation generation module` - 突变生成模块
+6. `feat: Add YAML generation module` - YAML生成模块
+7. `feat: Add command-line interface scripts` - 命令行接口脚本
 
 ## 下一步计划
 
