@@ -17,6 +17,9 @@ DEFAULT_INTERFACE_DASA_CUTOFF = 1.0
 # Default mutation target
 DEFAULT_MUTATION_TARGET = 'G'  # Glycine
 
+# Default chain settings
+DEFAULT_TARGET_CHAIN = 'B'  # Default target chain for YAML generation
+
 # Default paths
 PACKAGE_ROOT = Path(__file__).parent.parent
 DATA_DIR = PACKAGE_ROOT / 'data'
