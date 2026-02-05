@@ -4,11 +4,12 @@ Boltz2 filtering module
 Filters binders based on binding_probability_binary threshold.
 """
 
+import os
 import json
 import logging
 import csv
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 import multiprocessing as mp
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
