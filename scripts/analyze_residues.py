@@ -126,7 +126,9 @@ def main():
     
     filter_file = Path(args.filter) if args.filter else None
     
-    logger.info(f"Analyzing {args.type} residues")
+    logger.info("=" * 60)
+    logger.info(f"开始分析 {args.type} 残基")
+    logger.info("=" * 60)
     
     # Analyze residues
     if args.type == 'interface':
@@ -149,8 +151,10 @@ def main():
             filter_file=filter_file
         )
     
-    logger.info(f"Found {len(results)} residues")
-    logger.info(f"Results saved to {output_csv}")
+    logger.info("=" * 60)
+    logger.info(f"分析完成！找到 {len(results)} 个残基")
+    logger.info(f"结果已保存到: {output_csv}")
+    logger.info("=" * 60)
 
 
 if __name__ == '__main__':
