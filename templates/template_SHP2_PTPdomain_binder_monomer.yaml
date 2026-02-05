@@ -1,0 +1,23 @@
+version: 1
+
+# 方案2: PAPDGLY 作为独立配体，通过共价键连接到蛋白质
+# 这种方式更接近 AlphaFold3 的 bondedAtomPair 模式
+
+sequences:
+  # binder序列
+  - protein:
+      id: B
+      sequence: 
+      msa: empty
+      
+  # PAPDGLY 作为独立配体（将通过共价键连接到蛋白质）
+  - ligand:
+      id: C
+      ccd: PAPDL
+
+# 共价键约束：将 PAPDGLY（配体C）的 C13 连接到蛋白质第48位甘氨酸的 CA
+constraints:
+  - bond:
+      atom1: [B, 77, CA]    # 蛋白质A链第48位的CA原子
+      atom2: [C, 1, C13]    # PAPDGLY配体C的C13原子（配体残基索引总是1）
+
