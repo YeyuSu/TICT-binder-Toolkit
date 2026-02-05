@@ -59,7 +59,10 @@ def main():
     else:
         output_csv = input_dir / 'affinity_analysis.csv'
     
-    logger.info(f"Analyzing affinity results in {input_dir}")
+    logger.info("=" * 60)
+    logger.info(f"开始分析亲和力结果")
+    logger.info(f"输入目录: {input_dir}")
+    logger.info("=" * 60)
     
     # Analyze results
     df = analyze_affinity_results(
@@ -68,16 +71,18 @@ def main():
         max_workers=args.workers
     )
     
-    logger.info(f"Analyzed {len(df)} results")
-    logger.info(f"Results saved to {output_csv}")
+    logger.info("=" * 60)
+    logger.info(f"分析完成！共分析 {len(df)} 个结果")
+    logger.info(f"结果已保存到: {output_csv}")
     
     # Print summary statistics
     if len(df) > 0:
-        print("\nSummary Statistics:")
-        print(f"  Total results: {len(df)}")
-        print(f"  Mean affinity: {df['affinity_value_mean'].mean():.4f}")
-        print(f"  Mean binding prob: {df['binding_prob_mean'].mean():.4f}")
-        print(f"  Mean confidence: {df['confidence_score'].mean():.4f}")
+        logger.info("\n统计信息:")
+        logger.info(f"  总结果数: {len(df)}")
+        logger.info(f"  平均亲和力: {df['affinity_value_mean'].mean():.4f}")
+        logger.info(f"  平均结合概率: {df['binding_prob_mean'].mean():.4f}")
+        logger.info(f"  平均置信度: {df['confidence_score'].mean():.4f}")
+    logger.info("=" * 60)
 
 
 if __name__ == '__main__':
