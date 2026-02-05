@@ -100,7 +100,13 @@ def filter_boltz2_results(
     if max_workers is None:
         max_workers = max(1, mp.cpu_count() - 5)
     
+    logger.info(f"开始并行处理 {len(file_infos)} 个文件，使用 {max_workers} 个进程")
+    import time
+    start_time = time.time()
+    
     results = []
+    processed_count = 0
+    
     with ProcessPoolExecutor(max_workers=max_workers) as executor:
         future_to_file = {executor.submit(parse_single_boltz2_file, info): info 
                          for info in file_infos}
@@ -108,10 +114,25 @@ def filter_boltz2_results(
         for future in as_completed(future_to_file):
             try:
                 res = future.result()
+                processed_count += 1
+                
                 if res['status'] == 'success':
                     results.append(res)
+                    logger.debug(f"[进程] 已处理: {Path(res['file_path']).name} | ID: {res['binder_id']} | Prob: {res.get('binding_probability_binary', 'N/A')}")
+                else:
+                    logger.warning(f"[错误] 处理文件失败: {res['file_path']} | 原因: {res.get('error_msg', 'Unknown')}")
+                
+                # Progress display
+                if processed_count % 50 == 0:
+                    elapsed = time.time() - start_time
+                    speed = processed_count / elapsed if elapsed > 0 else 0
+                    logger.info(f"【进度】: {processed_count}/{len(file_infos)} ({processed_count/len(file_infos)*100:.1f}%) | 速度: {speed:.1f} 文件/秒")
+                    
             except Exception as e:
                 logger.error(f"Error processing file: {e}")
+    
+    elapsed_time = time.time() - start_time
+    logger.info(f"处理完成！耗时: {elapsed_time:.2f}秒")
     
     # Filter by threshold
     filtered_results = [

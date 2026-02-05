@@ -254,6 +254,10 @@ def analyze_interface_residues(
     if max_workers is None:
         max_workers = min(DEFAULT_MAX_WORKERS, len(cif_files))
     
+    logger.info(f"开始并行分析，使用 {max_workers} 个进程...")
+    logger.info(f"目标链: {', '.join(target_chains)}")
+    logger.info(f"dASA阈值: {cutoff}")
+    
     # Prepare arguments
     args_list = [
         (cif_file, target_chains, cutoff, i % max_workers + 1)
@@ -262,14 +266,31 @@ def analyze_interface_residues(
     
     # Process in parallel
     all_results = []
+    failed_files = []
+    import time
+    start_time = time.time()
+    
     with Pool(processes=max_workers) as pool:
+        logger.info(f"启动 {max_workers} 个进程...")
         results = pool.map(process_single_file, args_list)
         
-        for result in results:
+        # Collect results and track failures
+        for i, result in enumerate(results):
             if result:
                 all_results.extend(result)
+            else:
+                failed_files.append(cif_files[i])
     
-    logger.info(f"Analysis complete: found {len(all_results)} interface residues")
+    end_time = time.time()
+    total_time = end_time - start_time
+    
+    logger.info(f"\n并行处理完成！")
+    logger.info(f"总耗时: {total_time:.2f}秒")
+    if len(cif_files) > 0:
+        logger.info(f"平均每个文件: {total_time/len(cif_files):.2f}秒")
+    logger.info(f"总共找到 {len(all_results)} 个界面残基")
+    if failed_files:
+        logger.warning(f"失败文件数: {len(failed_files)}")
     
     # Save to CSV if requested
     if output_csv:
