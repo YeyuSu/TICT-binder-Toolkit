@@ -7,6 +7,16 @@ biopython>=1.79
 tqdm>=4.62.0
 click>=8.0.0
 
+# Development dependencies (install with: pip install -r requirements.txt[dev])
+# [dev]
+pytest>=7.0.0
+pytest-cov>=4.0.0
+pytest-xdist>=3.0.0
+flake8>=5.0.0
+pylint>=2.15.0
+black>=23.0.0
+mypy>=1.0.0
+
 # Note: PyMOL is typically installed separately and accessed via subprocess
 # Install PyMOL according to your system:
 # - Linux: conda install -c conda-forge pymol-open-source
