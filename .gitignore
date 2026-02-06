@@ -16,6 +16,8 @@ parts/
 sdist/
 var/
 wheels/
+pip-wheel-metadata/
+share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
@@ -35,44 +37,56 @@ ENV/
 *~
 .DS_Store
 
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.hypothesis/
+
 # Jupyter Notebook
 .ipynb_checkpoints
 
 # PyMOL
 *.pse
 *.pdb
-*.cif.bak
+*.cif
+*.mol2
 
-# Data files (large)
-*.pkl
-*.h5
-*.hdf5
+# Data files (keep structure, ignore large files)
 data/*.pkl
-!data/PAPDL.pkl
+data/*.pdb
+data/*.cif
+!data/.gitkeep
+
+# Results
+results/
+output/
+*.csv
+*.xlsx
+*.json
+!examples/*.csv
+!examples/*.json
 
 # Logs
 *.log
 logs/
 
-# Temporary files
-*.tmp
-*.temp
-*.bak
-*.swp
-
 # OS
 Thumbs.db
 .DS_Store
 
-# Project specific
-yaml_files/
-output/
-results/
-*.csv.bak
-*.yaml.bak
+# Archive (keep structure)
+archive/
+!archive/README.md
 
-# Archive (keep structure but ignore large files)
-archive/**/*.cif
-archive/**/*.pdb
-archive/**/*.pkl
+# Temporary files
+*.tmp
+*.temp
+*.bak
 
+# Secrets and tokens (IMPORTANT: Never commit tokens!)
+*.token
+.env
+secrets/
+.secrets
