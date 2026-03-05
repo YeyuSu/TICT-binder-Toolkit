@@ -29,7 +29,7 @@ def detect_chains_in_template(template: str) -> List[str]:
     Returns:
         List of chain IDs
     """
-    pattern = re.compile(r'^\s*id:\s*([A-Z])\s*$', re.MULTILINE)
+    pattern = re.compile(r'^\s*-?\s*id:\s*([A-Z])\s*$', re.MULTILINE)
     chains = pattern.findall(template)
     unique_chains = list(dict.fromkeys(chains))  # Preserve order, remove duplicates
     return unique_chains
@@ -321,4 +321,5 @@ def generate_yaml_from_mutations(
     
     logger.info(f"Generated {success_count} YAML files, {error_count} errors")
     return success_count, error_count, error_list
+
 

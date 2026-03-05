@@ -1,0 +1,39 @@
+[1m============================= test session starts =============================[0m
+platform win32 -- Python 3.11.4, pytest-7.4.0, pluggy-1.0.0 -- C:\ProgramData\anaconda3\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\18103\BaiduSyncdisk\AI_proteindesign\TICT-binder-Toolkit
+configfile: pytest.ini
+plugins: anyio-3.5.0
+[1mcollecting ... [0mcollected 29 items
+
+tests/test_analysis.py::TestInterfaceResidues::test_analyze_interface_residues_empty_dir [32mPASSED[0m[32m [  3%][0m
+tests/test_analysis.py::TestProximityResidues::test_analyze_proximity_residues_empty_dir [32mPASSED[0m[32m [  6%][0m
+tests/test_analysis.py::TestAffinityAnalysis::test_analyze_affinity_results_empty_dir [32mPASSED[0m[32m [ 10%][0m
+tests/test_cli.py::TestCLIScripts::test_analyze_residues_help [32mPASSED[0m[32m     [ 13%][0m
+tests/test_cli.py::TestCLIScripts::test_analyze_results_help [32mPASSED[0m[32m      [ 17%][0m
+tests/test_cli.py::TestCLIScripts::test_filter_binders_help [32mPASSED[0m[32m       [ 20%][0m
+tests/test_cli.py::TestCLIScripts::test_generate_mutations_help [32mPASSED[0m[32m   [ 24%][0m
+tests/test_cli.py::TestCLIScripts::test_generate_yaml_help [32mPASSED[0m[32m        [ 27%][0m
+tests/test_config.py::TestConfig::test_amino_acid_mappings [32mPASSED[0m[32m        [ 31%][0m
+tests/test_config.py::TestConfig::test_binder_types [32mPASSED[0m[32m               [ 34%][0m
+tests/test_config.py::TestConfig::test_default_cutoffs [32mPASSED[0m[32m            [ 37%][0m
+tests/test_config.py::TestConfig::test_default_target_chain [32mPASSED[0m[32m       [ 41%][0m
+tests/test_config.py::TestConfig::test_default_thresholds [32mPASSED[0m[32m         [ 44%][0m
+tests/test_config.py::TestConfig::test_paths [32mPASSED[0m[32m                      [ 48%][0m
+tests/test_config.py::TestConfig::test_version [32mPASSED[0m[32m                    [ 51%][0m
+tests/test_filtering.py::TestAF3Filter::test_extract_id_from_path [32mPASSED[0m[32m [ 55%][0m
+tests/test_filtering.py::TestAF3Filter::test_parse_single_af3_file [32mPASSED[0m[32m [ 58%][0m
+tests/test_filtering.py::TestBoltz2Filter::test_parse_single_boltz2_file [32mPASSED[0m[32m [ 62%][0m
+tests/test_integration.py::TestWorkflowIntegration::test_mutation_workflow [32mPASSED[0m[32m [ 65%][0m
+tests/test_integration.py::TestWorkflowIntegration::test_yaml_generation_workflow [32mPASSED[0m[32m [ 68%][0m
+tests/test_mutation.py::TestMutationGenerator::test_generate_single_mutations [32mPASSED[0m[32m [ 72%][0m
+tests/test_mutation.py::TestMutationGenerator::test_validate_residue_in_sequence [32mPASSED[0m[32m [ 75%][0m
+tests/test_utils.py::TestFileUtils::test_find_cif_files [32mPASSED[0m[32m           [ 79%][0m
+tests/test_utils.py::TestFileUtils::test_validate_csv_format [32mPASSED[0m[32m      [ 82%][0m
+tests/test_utils.py::TestCIFParser::test_parse_cif_file_nonexistent [32mPASSED[0m[32m [ 86%][0m
+tests/test_yaml_generator.py::TestYAMLGenerator::test_count_protein_chains [32mPASSED[0m[32m [ 89%][0m
+tests/test_yaml_generator.py::TestYAMLGenerator::test_detect_chains_in_template [32mPASSED[0m[32m [ 93%][0m
+tests/test_yaml_generator.py::TestYAMLGenerator::test_generate_yaml [32mPASSED[0m[32m [ 96%][0m
+tests/test_yaml_generator.py::TestYAMLGenerator::test_has_affinity_module [32mPASSED[0m[32m [100%][0m
+
+[32m============================= [32m[1m29 passed[0m[32m in 2.53s[0m[32m ==============================[0m

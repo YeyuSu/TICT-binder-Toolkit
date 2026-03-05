@@ -9,11 +9,12 @@ Analyzes Boltz2 affinity results, including:
 """
 
 import json
+import time
 import logging
 import numpy as np
 import pandas as pd
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import multiprocessing as mp
 
 from tict_toolkit.config import DEFAULT_MAX_WORKERS
@@ -222,7 +223,7 @@ def calculate_dihedrals_pymol(cif_file: Path, ligand_residue_name: str = "PAPDL"
         return np.nan, np.nan
 
 
-def process_single_folder(folder_path: Path) -> Optional[Dict[str, any]]:
+def process_single_folder(folder_path: Path) -> Optional[Dict[str, Any]]:
     """
     Process a single result folder
     
@@ -339,7 +340,6 @@ def analyze_affinity_results(
         max_workers = max(1, mp.cpu_count() - 5)
     
     logger.info(f"开始并行处理，使用 {max_workers} 个进程...")
-    import time
     start_time = time.time()
     
     # Process in parallel

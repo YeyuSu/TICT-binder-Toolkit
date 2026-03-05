@@ -19,22 +19,26 @@ class TestYAMLGenerator(unittest.TestCase):
     def test_detect_chains_in_template(self):
         """Test chain detection in template"""
         template = """
-protein:
-  - id: A
-    sequence: MKLLVVVFCLAVLA
-  - id: B
-    sequence: MKLLVVVFCLAVLA
+sequences:
+  - protein:
+      id: A
+      sequence: MKLLVVVFCLAVLA
+  - protein:
+      id: B
+      sequence: MKLLVVVFCLAVLA
 """
         chains = generator.detect_chains_in_template(template)
         self.assertIn('A', chains)
         self.assertIn('B', chains)
-    
+
     def test_count_protein_chains(self):
         """Test protein chain counting"""
         template = """
-protein:
-  - id: A
-  - id: B
+sequences:
+  - protein:
+      id: A
+  - protein:
+      id: B
 """
         count = generator.count_protein_chains(template)
         self.assertEqual(count, 2)
