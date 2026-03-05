@@ -33,9 +33,9 @@ class TestMutationGenerator(unittest.TestCase):
             'residue_numbers': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
         }
         
-        # Valid residue
+        # Valid residue: position 10 in sequence 'MKLLVVVFCLAVLA' is 'L' (LEU)
         is_valid, error = generator.validate_residue_in_sequence(
-            10, 'ALA', sequence_info
+            10, 'LEU', sequence_info
         )
         self.assertTrue(is_valid)
         self.assertIsNone(error)
@@ -54,7 +54,7 @@ class TestMutationGenerator(unittest.TestCase):
             'residue_numbers': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
         }
         
-        interface_residues = [(10, 'ALA'), (11, 'LEU')]
+        interface_residues = [(10, 'LEU'), (11, 'ALA')]
         mutations = generator.generate_single_mutations(
             'test_binder', 'B', interface_residues, sequence_info
         )
