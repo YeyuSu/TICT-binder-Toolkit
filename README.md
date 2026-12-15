@@ -1,154 +1,94 @@
-# TICT-binder-Toolkit
+# PAPD 位点
 
-一个用于蛋白质binder设计、筛选和分析的工具包，支持蛋白-蛋白、蛋白-小分子和蛋白-DNA复合物的处理。
+别人给出 Binder–靶标复合物后，这个仓库做两件事：
 
-## 功能概述
+1. 在 Binder 上列出可引入 PAPD 的位点：界面残基（dASA > 1.0），或距离配体/靶标链 5 Å 以内的残基。每个位点单独突变成甘氨酸。
+2. 对每个位点分别预测 AlphaFold 3 复合物和单体后，用 soft gate 和帕累托层挑出预期能工作的位点。
 
-TICT-binder-Toolkit 提供了一套完整的工具链，用于：
+PAPD 的引入方式是：该甘氨酸的 `CA` 与 CCD 配体 `PAPDL` 的 `C13` 成键。打分时结构里的残基名是 `PAPDGLY`。说明见 `data/LIGAND.md`。
 
-1. **筛选阶段**：根据AF3/Boltz2打分筛选高质量的binder
-2. **界面分析**：识别界面残基或近邻残基
-3. **突变生成**：生成PAPd引入位点的突变序列
-4. **YAML生成**：生成Boltz2可识别的输入文件
-5. **结果分析**：批量分析亲和力和结构特征
-
-## 工作流程
-
-```
-筛选 → 界面分析 → 突变生成 → YAML生成 → 结果分析
-```
-
-### 详细流程
-
-1. **筛选阶段**
-   - 蛋白-蛋白/蛋白-DNA：使用AlphaFold3的ipTM指标（默认阈值>0.75）
-   - 蛋白-小分子：使用Boltz2的binding_probability_binary指标（默认阈值>0.5）
-
-2. **界面残基分析**
-   - 蛋白质binder：分析interface残基
-   - 小分子binder：分析小分子周围5Å范围内的残基
-   - DNA binder：分析DNA分子周围5Å范围内的残基
-
-3. **突变生成**
-   - 将界面残基突变为G（Glycine）
-   - 生成突变序列文件
-
-4. **YAML生成**
-   - 将突变序列转换为Boltz2可识别的YAML输入文件
-   - 自动添加PAPd配体约束
-
-5. **结果分析**
-   - 批量分析亲和力（affinity_pred_value, binding_probability_binary）
-   - 计算SASA（溶剂可及表面积）
-   - 计算二面角（dihedral1, dihedral3）
-   - 提取置信度分数
+Boltz 亲和力不参与挑选。
 
 ## 安装
 
-### 系统要求
-
-- Python >= 3.7
-- PyMOL（需要单独安装）
-
-### 安装步骤
-
-1. 克隆仓库：
 ```bash
-git clone https://github.com/yourusername/TICT-binder-Toolkit.git
-cd TICT-binder-Toolkit
+bash install_papd.sh
+conda activate papd-sites
 ```
 
-2. 安装Python依赖：
-```bash
-pip install -r requirements.txt
-```
+`environment.yml` 锁定 Python、NumPy、Pandas、Biopython、SciPy、PyMOL 和 RDKit。没有 conda 时，`pip install -r requirements.txt` 只装 Python 包，装不上 PyMOL 和 RDKit。
 
-3. 安装PyMOL：
-   - **Linux**: `conda install -c conda-forge pymol-open-source`
-   - **Windows**: 从 [PyMOL官网](https://pymol.org/) 下载安装
-   - **macOS**: `brew install pymol`
+蛋白界面分析还需要把作者的 `interfaceResidues_fixed.py` 放到 `tict_toolkit/third_party/`。见该目录的 README。近邻 5 Å 分析不需要它。
 
-## 快速开始
-
-### 1. 筛选Binder
+AlphaFold 3 不在这个环境里。每个位点至少要有 5 个 `seed-1_sample*`，每个样本一个 `*_model.cif`。复合物和单体各跑一次：
 
 ```bash
-# 筛选AF3结果（蛋白-蛋白/蛋白-DNA）
-python scripts/filter_binders.py --type af3 --input-dir ./af3_results --threshold 0.75
-
-# 筛选Boltz2结果（蛋白-小分子）
-python scripts/filter_binders.py --type boltz2 --input-dir ./boltz2_results --threshold 0.5
+python -m tict_toolkit.scoring.unified_analysis_runner --path <复合物目录> --output-dir <复合物输出>
+python -m tict_toolkit.scoring.unified_analysis_runner --path <单体目录> --output-dir <单体输出>
 ```
 
-### 2. 分析界面残基
+两次都写出 `combined_analysis_results.csv`。脚本本身不分单体或复合物。
+
+## 一条命令
+
+示例结构只用来检查接线，不是实验结构。
 
 ```bash
-# 分析蛋白-蛋白界面残基
-python scripts/analyze_residues.py --type interface --input-dir ./structures
-
-# 分析小分子binder近邻残基（5Å）
-python scripts/analyze_residues.py --type proximity --input-dir ./structures --cutoff 5.0
-
-# 分析DNA binder近邻残基
-python scripts/analyze_residues.py --type dna --input-dir ./structures --cutoff 5.0
+bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chains.yaml
 ```
 
-### 3. 生成突变序列
+没有 AlphaFold 3 表时，命令写出 `results/reproduce/mutations.csv` 和对应 YAML，并说明挑选还缺输入。有表时：
 
 ```bash
-python scripts/generate_mutations.py --input-csv interface_residues.csv --output-csv mutations.csv
+PAPD_AF3_COMPLEX_CSV=complex/combined_analysis_results.csv \
+PAPD_AF3_MONOMER_CSV=monomer/combined_analysis_results.csv \
+PAPD_AF3_COMPLEX=complex \
+PAPD_AF3_MONOMER=monomer \
+PAPD_N=20 \
+bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chains.yaml
 ```
 
-### 4. 生成YAML文件
+`PAPD_N=20` 时从帕累托第一层往下取满 20 个。某一层放进去会超出时，该层按三个 soft 分之和从高到低补满剩余名额。
+
+链角色写在 `chains.yaml` 的 `binder_chain`，不要依赖默认的链 B。
+
+## 挑选用的六列
+
+| 列 | 来源 | 方向 | 阈值 |
+| --- | --- | --- | --- |
+| `monomer_avg_sasa` | 单体 SASA | 越大越好 | 100 |
+| `avg_sasa` | 复合物 SASA | 越小越好 | 50 |
+| `monomer_avg_rmsd` | 单体 RMSD | 越大越好 | 2 |
+| `avg_rmsd` | 复合物 RMSD | 越小越好 | 1 |
+| `monomer_dihedral1_mean_final` | 单体 `dihedral1_mean_final` | 越大越好 | 30 |
+| `dihedral1_mean` | 复合物 `dihedral1_mean_final` | 越小越好 | 15 |
+
+soft 分的宽度是阈值的 20%。三个物理分数是单体/复合物一对的平均：`SASA`、`RMSD`、`Dihedral`。传感倍数不参与。
+
+输出表里审稿人要看的是 `site`、`reason`、`structure_reference`，以及 `pareto_layer` 和 `selected`。`reason` 写出层号和三个 soft 分。
+
+## 分步命令
 
 ```bash
-python scripts/generate_yaml.py --input-csv mutations.csv --template templates/smallmolecule_binder.yaml --output-dir yaml_files
+python scripts/analyze_residues.py --type interface --input-dir structures --chains B --output candidates.csv
+python scripts/analyze_residues.py --type proximity --input-dir structures --query-chain B --target-chain A --cutoff 5 --output candidates.csv
+python scripts/generate_mutations.py --input-csv candidates.csv --cif-dir structures --output mutations.csv
+python scripts/generate_yaml.py --input-csv mutations.csv --template results/papd_covalent.yaml --target-chain B --residue-chain B --output-dir yaml
+python scripts/score_sites.py --complex-csv complex/combined_analysis_results.csv --monomer-csv monomer/combined_analysis_results.csv --n 20 --output sites.csv
 ```
 
-### 5. 分析结果
+结构 id 使用 CIF 文件名的 stem，不再删掉 `_model`。
+
+## 目录
+
+- `tict_toolkit/`：现行代码。`scoring/soft_gate_pareto.py` 和 `scoring/unified_analysis_runner.py` 是原打分脚本。
+- `scripts/`：命令行入口。
+- `templates/papd_covalent.yaml`：通用共价模板。旧的 MTX / SHP2 模板在 `archive/legacy/templates/`。
+- `archive/legacy/`：带日期的旧脚本，不再作为入口。
+- `archive/dev-notes/`：仓库整理笔记。
+
+## 测试
 
 ```bash
-python scripts/analyze_results.py --input-dir ./boltz2_results --output-csv results.csv
+pytest tests/test_contract.py tests/test_mutation.py -q
 ```
-
-## 项目结构
-
-```
-TICT-binder-Toolkit/
-├── tict_toolkit/          # 核心包
-│   ├── filtering/         # 筛选模块
-│   ├── analysis/          # 分析模块
-│   ├── mutation/          # 突变生成模块
-│   ├── yaml_generator/    # YAML生成模块
-│   └── utils/             # 工具模块
-├── scripts/               # 命令行脚本
-├── data/                  # 数据文件
-├── templates/             # YAML模板
-├── examples/              # 示例和教程
-└── tests/                 # 测试文件
-```
-
-## 详细文档
-
-- [工作流示例](examples/workflow_example.md)
-- [API文档](docs/api.md)（待完善）
-- [常见问题](docs/faq.md)（待完善）
-
-## 贡献
-
-欢迎贡献！请查看 [CONTRIBUTING.md](CONTRIBUTING.md) 了解详细信息。
-
-## 许可证
-
-本项目采用 MIT 许可证。详见 [LICENSE](LICENSE) 文件。
-
-## 致谢
-
-- AlphaFold3 团队
-- Boltz2 团队
-- PyMOL 开发团队
-
-## 联系方式
-
-如有问题或建议，请提交 Issue 或 Pull Request。
-

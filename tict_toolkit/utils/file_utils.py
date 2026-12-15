@@ -10,6 +10,11 @@ from typing import List, Optional, Set, Tuple
 logger = logging.getLogger(__name__)
 
 
+def structure_id_from_path(cif_file: Path) -> str:
+    """Use the CIF stem as the structure id. Do not strip _model or _0."""
+    return Path(cif_file).stem
+
+
 def find_cif_files(
     base_dir: Path,
     pattern: str = "*_model*.cif",

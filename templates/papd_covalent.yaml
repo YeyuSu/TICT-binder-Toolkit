@@ -1,0 +1,16 @@
+version: 1
+
+# Binder chain id is filled from chains.yaml. PAPDL C13 is bonded to that residue CA.
+sequences:
+  - protein:
+      id: __BINDER__
+      sequence: X
+      msa: empty
+  - ligand:
+      id: C
+      ccd: PAPDL
+
+constraints:
+  - bond:
+      atom1: [__BINDER__, 1, CA]
+      atom2: [C, 1, C13]
