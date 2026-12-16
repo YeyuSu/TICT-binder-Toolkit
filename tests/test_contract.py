@@ -35,6 +35,15 @@ class TestAf3Template(unittest.TestCase):
         self.assertEqual(job["bondedAtomPairs"][0][0], ["B", 10, "CA"])
         self.assertEqual(job["bondedAtomPairs"][0][1], ["C", 1, "C13"])
         self.assertEqual(job["name"], "example_model_0_LEU10G")
+        complex_job = json.loads(render_af3_job(
+            template, "MKLLVVVFCGAVLA", 10, "example_model_0_LEU10G", "B",
+            partners=[{"id": "A", "sequence": "MAG"}],
+        ))
+        self.assertEqual(complex_job["userCCD"], original["userCCD"])
+        self.assertEqual(complex_job["sequences"][0]["protein"]["id"], "A")
+        self.assertEqual(complex_job["sequences"][0]["protein"]["sequence"], "MAG")
+        self.assertEqual(complex_job["sequences"][1]["protein"]["sequence"], "MKLLVVVFCGAVLA")
+        self.assertEqual(complex_job["bondedAtomPairs"][0][0], ["B", 10, "CA"])
 
 
 class TestUserEntry(unittest.TestCase):

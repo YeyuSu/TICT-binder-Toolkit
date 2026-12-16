@@ -41,17 +41,31 @@ def render_covalent_template(template_path: Path, binder_chain: str) -> str:
     return text.replace(BINDER_TOKEN, binder_chain.upper())
 
 
+def _protein_entry(chain_id: str, sequence: str) -> dict:
+    return {
+        "protein": {
+            "id": chain_id,
+            "sequence": sequence,
+            "modifications": [],
+            "unpairedMsa": "",
+            "pairedMsa": "",
+            "templates": [],
+        }
+    }
+
+
 def render_af3_job(
     template_path: Path,
     sequence: str,
     residue_number: int,
     name: str,
     binder_chain: str = "B",
+    partners: list = None,
 ) -> str:
     """Fill one AlphaFold 3 PAPD-scan job from the supplied template.
 
-    The userCCD block is copied unchanged. Only the job name, binder
-    sequence, binder chain id, and the bonded residue number are written.
+    The userCCD block is copied unchanged. partners, when given, are extra
+    protein chains placed before the binder. The monomer job omits them.
     """
     job = json.loads(Path(template_path).read_text(encoding="utf-8"))
     protein = job["sequences"][0]["protein"]
@@ -64,7 +78,20 @@ def render_af3_job(
     bond[0] = chain
     bond[1] = int(residue_number)
     job["name"] = name
+    if partners:
+        job["sequences"] = [_protein_entry(item["id"], item["sequence"]) for item in partners] + job["sequences"]
     return json.dumps(job, indent=2, ensure_ascii=False) + "\n"
+
+
+def partner_sequences(cif_file: Path, chains: dict) -> list:
+    """Read partner-chain sequences from the complex. Skips chains with no sequence."""
+    from tict_toolkit.utils.cif_parser import parse_cif_sequence
+    found = []
+    for chain_id in partner_chain_list(chains):
+        info = parse_cif_sequence(Path(cif_file), chain_id.upper())
+        if info and info.get("sequence"):
+            found.append({"id": chain_id.upper(), "sequence": info["sequence"]})
+    return found
 
 
 def pymol_on_path() -> bool:
