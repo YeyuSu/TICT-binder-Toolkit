@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from tict_toolkit.mutation import generate_mutations
 from tict_toolkit.pipeline import (
     load_chains,
+    partner_sequences,
     render_af3_job,
     render_covalent_template,
     select_sites,
@@ -64,17 +65,27 @@ def main():
         raise SystemExit("没有生成突变。候选表里的 binder_id 需要等于复合物文件名（不含 .cif）。")
 
     af3_template = Path(__file__).resolve().parent.parent / "templates" / "template_PAPdscan.json"
-    af3_dir = out / "af3"
-    af3_dir.mkdir(parents=True, exist_ok=True)
+    partners = partner_sequences(args.complex, chains)
+    monomer_dir = out / "af3" / "monomer"
+    complex_dir = out / "af3" / "complex"
+    monomer_dir.mkdir(parents=True, exist_ok=True)
+    if partners:
+        complex_dir.mkdir(parents=True, exist_ok=True)
+    else:
+        print("复合物 CIF 里没有读到 partner_chains 的序列，只写出单体输入。")
     for row in mutations:
-        text = render_af3_job(
+        shared = (
             af3_template,
             row["mutated_sequence"],
             int(row["residue_number"]),
             row["mutation_id"],
             binder,
         )
-        (af3_dir / f"{row['mutation_id']}.json").write_text(text, encoding="utf-8")
+        monomer = render_af3_job(*shared)
+        (monomer_dir / f"{row['mutation_id']}.json").write_text(monomer, encoding="utf-8")
+        if partners:
+            complex_job = render_af3_job(*shared, partners=partners)
+            (complex_dir / f"{row['mutation_id']}.json").write_text(complex_job, encoding="utf-8")
 
     yaml_dir = out / "yaml"
     generate_yaml_from_mutations(
@@ -85,7 +96,9 @@ def main():
         residue_chain=binder,
         overwrite=True,
     )
-    print(f"AlphaFold 3.0.1 输入: {af3_dir.resolve()}")
+    print(f"AlphaFold 3.0.1 单体输入: {monomer_dir.resolve()}")
+    if partners:
+        print(f"AlphaFold 3.0.1 复合物输入: {complex_dir.resolve()}")
     print(f"突变表: {mutations_csv.resolve()}")
 
 

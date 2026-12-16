@@ -12,6 +12,9 @@ _entity_poly_seq.entity_id
 _entity_poly_seq.hetero
 _entity_poly_seq.mon_id
 _entity_poly_seq.num
+1 . MET 1
+1 . ALA 2
+1 . GLY 3
 2 . MET 1
 2 . LYS 2
 2 . LEU 3
