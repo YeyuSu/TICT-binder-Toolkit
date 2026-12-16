@@ -68,6 +68,7 @@ output/
 *.csv
 *.xlsx
 *.json
+!templates/template_PAPdscan.json
 !examples/
 !examples/**
 !examples/**/*.csv

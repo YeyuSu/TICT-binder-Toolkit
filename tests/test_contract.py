@@ -1,5 +1,6 @@
 """Contract tests for site ids, the covalent YAML, and Pareto selection."""
 
+import json
 import shutil
 import sys
 import tempfile
@@ -11,7 +12,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from tict_toolkit.mutation import generate_mutations
-from tict_toolkit.pipeline import load_chains, render_covalent_template
+from tict_toolkit.pipeline import AF3_VERSION, load_chains, render_af3_job, render_covalent_template
 from tict_toolkit.scoring.join_metrics import join_af3_runs
 from tict_toolkit.scoring.select_n import select_top_n
 from tict_toolkit.utils.file_utils import structure_id_from_path
@@ -20,6 +21,20 @@ from tict_toolkit.yaml_generator import generate_yaml_from_mutations
 
 ROOT = Path(__file__).parent.parent
 EXAMPLE = ROOT / "examples" / "input"
+
+
+class TestAf3Template(unittest.TestCase):
+    def test_job_keeps_userccd_and_sets_the_site(self):
+        self.assertEqual(AF3_VERSION, "3.0.1")
+        template = ROOT / "templates" / "template_PAPdscan.json"
+        original = json.loads(template.read_text(encoding="utf-8"))
+        job = json.loads(render_af3_job(template, "MKLLVVVFCGAVLA", 10, "example_model_0_LEU10G", "B"))
+        self.assertEqual(job["userCCD"], original["userCCD"])
+        self.assertEqual(job["sequences"][1]["ligand"]["ccdCodes"], ["PAPDGLY"])
+        self.assertEqual(job["sequences"][0]["protein"]["sequence"], "MKLLVVVFCGAVLA")
+        self.assertEqual(job["bondedAtomPairs"][0][0], ["B", 10, "CA"])
+        self.assertEqual(job["bondedAtomPairs"][0][1], ["C", 1, "C13"])
+        self.assertEqual(job["name"], "example_model_0_LEU10G")
 
 
 class TestStructureId(unittest.TestCase):

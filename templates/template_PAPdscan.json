@@ -1,0 +1,44 @@
+{
+  "dialect": "alphafold3",
+  "version": 3,
+  "name": "",
+  "sequences": [
+    {
+      "protein": {
+        "id": "B",
+        "sequence": "",
+        "modifications": [],
+        "unpairedMsa": "",
+        "pairedMsa": "",
+        "templates": []
+      }
+    },
+    {
+        "ligand": {
+          "id": "C",
+          "ccdCodes": [
+            "PAPDGLY"
+          ]
+        }
+    }
+  
+  ],
+  "modelSeeds": [
+    1
+  ],
+  "bondedAtomPairs": [
+    [
+      [
+        "B",
+        11,
+        "CA"
+      ],
+      [
+        "C",
+        1,
+        "C13"
+      ]
+    ]
+  ],  
+  "userCCD": "data_PAPDGLY\n#\n_chem_comp.id PAPDGLY\n_chem_comp.name 'Custom Ligand'\n_chem_comp.type non-polymer\n_chem_comp.formula 'C15H13N3'\n_chem_comp.mon_nstd_parent_comp_id ?\n_chem_comp.pdbx_synonyms ?\n_chem_comp.formula_weight 235.11\n#\nloop_\n_chem_comp_atom.comp_id\n_chem_comp_atom.atom_id\n_chem_comp_atom.type_symbol\n_chem_comp_atom.charge\n_chem_comp_atom.pdbx_leaving_atom_flag\n_chem_comp_atom.pdbx_model_Cartn_x_ideal\n_chem_comp_atom.pdbx_model_Cartn_y_ideal\n_chem_comp_atom.pdbx_model_Cartn_z_ideal\nPAPDGLY N1 N 0 N 5.780 1.306 -1.022\nPAPDGLY C2 C 0 N 4.489 0.779 -0.914\nPAPDGLY C3 C 0 N 3.463 1.253 -1.734\nPAPDGLY C4 C 0 N 2.144 0.819 -1.558\nPAPDGLY C5 C 0 N 1.824 -0.059 -0.518\nPAPDGLY C6 C 0 N 0.458 -0.561 -0.317\nPAPDGLY C7 C 0 N -0.647 0.183 -0.106\nPAPDGLY C8 C 0 N -1.942 -0.493 0.087\nPAPDGLY C9 C 0 N -2.458 -1.368 -0.867\nPAPDGLY C10 C 0 N -3.690 -1.968 -0.627\nPAPDGLY C11 C 0 N -4.371 -1.679 0.550\nPAPDGLY C12 C 0 N -3.797 -0.794 1.455\nPAPDGLY C13 C 0 N -4.507 -0.454 2.731\nPAPDGLY N14 N 0 N -2.598 -0.204 1.236\nPAPDGLY C15 C 0 N -0.623 1.608 -0.025\nPAPDGLY N16 N 0 N -0.596 2.769 -0.007\nPAPDGLY C17 C 0 N 2.841 -0.497 0.335\nPAPDGLY C18 C 0 N 4.157 -0.060 0.151\nPAPDGLY H19 H 0 N 6.013 1.644 -1.950\nPAPDGLY H20 H 0 N 6.504 0.714 -0.629\nPAPDGLY H21 H 0 N 3.680 1.969 -2.523\nPAPDGLY H22 H 0 N 1.379 1.189 -2.235\nPAPDGLY H23 H 0 N 0.391 -1.649 -0.311\nPAPDGLY H24 H 0 N -1.923 -1.576 -1.788\nPAPDGLY H25 H 0 N -4.119 -2.652 -1.355\nPAPDGLY H26 H 0 N -5.336 -2.135 0.753\nPAPDGLY H27 H 0 N -4.664 -1.358 3.329\nPAPDGLY H28 H 0 N -3.919 0.251 3.328\nPAPDGLY H29 H 0 N -5.475 0.007 2.514\nPAPDGLY H30 H 0 N 2.619 -1.164 1.165\nPAPDGLY H31 H 0 N 4.923 -0.382 0.852\n#\nloop_\n_chem_comp_bond.atom_id_1\n_chem_comp_bond.atom_id_2\n_chem_comp_bond.value_order\n_chem_comp_bond.pdbx_aromatic_flag\nN1 C2 SING N\nC2 C3 SING Y\nC3 C4 SING Y\nC4 C5 SING Y\nC5 C6 SING N\nC6 C7 DOUB N\nC7 C8 SING N\nC8 C9 SING Y\nC9 C10 SING Y\nC10 C11 SING Y\nC11 C12 SING Y\nC12 C13 SING N\nC12 N14 SING Y\nC7 C15 SING N\nC15 N16 TRIP N\nC5 C17 SING Y\nC17 C18 SING Y\nC18 C2 SING Y\nN14 C8 SING Y\nN1 H19 SING N\nN1 H20 SING N\nC3 H21 SING N\nC4 H22 SING N\nC6 H23 SING N\nC9 H24 SING N\nC10 H25 SING N\nC11 H26 SING N\nC13 H27 SING N\nC13 H28 SING N\nC13 H29 SING N\nC17 H30 SING N\nC18 H31 SING N\n#\n"
+}
