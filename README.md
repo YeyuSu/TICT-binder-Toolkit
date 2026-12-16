@@ -5,9 +5,9 @@
 1. 在 Binder 上列出可引入 PAPD 的位点：界面残基（dASA > 1.0），或距离配体/靶标链 5 Å 以内的残基。每个位点单独突变成甘氨酸。
 2. 对每个位点分别预测 AlphaFold 3 复合物和单体后，用 soft gate 和帕累托层挑出预期能工作的位点。
 
-PAPD 的引入方式是：该甘氨酸的 `CA` 与 CCD 配体 `PAPDL` 的 `C13` 成键。打分时结构里的残基名是 `PAPDGLY`。说明见 `data/LIGAND.md`。
+论文用的预测程序是 AlphaFold 3.0.1。每个位点的输入是 `templates/template_PAPdscan.json`：配体由其中的 `userCCD` 定义为 `PAPDGLY`，`C13` 接到该甘氨酸的 `CA`。说明见 `data/LIGAND.md`。
 
-Boltz 亲和力不参与挑选。
+`data/PAPDL.pkl` 和 `templates/papd_covalent.yaml` 是 Boltz2 用的，PAPD scan 不依赖它们。Boltz 亲和力不参与挑选。
 
 ## 安装
 
@@ -20,7 +20,7 @@ conda activate papd-sites
 
 蛋白界面分析使用 `tict_toolkit/analysis/interfaceResidues_fixed.py`，并需要本机有 PyMOL。近邻 5 Å 分析不需要这个文件。
 
-AlphaFold 3 不在这个环境里。每个位点至少要有 5 个 `seed-1_sample*`，每个样本一个 `*_model.cif`。复合物和单体各跑一次：
+AlphaFold 3.0.1 不在这个环境里。`scripts/reproduce.sh` 会按 `templates/template_PAPdscan.json` 为每个突变写出一份 JSON，放在 `results/reproduce/af3/`。每个位点至少要有 5 个 `seed-1_sample*`，每个样本一个 `*_model.cif`。复合物和单体各跑一次：
 
 ```bash
 python -m tict_toolkit.scoring.unified_analysis_runner --path <复合物目录> --output-dir <复合物输出>
@@ -37,7 +37,7 @@ python -m tict_toolkit.scoring.unified_analysis_runner --path <单体目录> --o
 bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chains.yaml
 ```
 
-没有 AlphaFold 3 表时，命令写出 `results/reproduce/mutations.csv` 和对应 YAML，并说明挑选还缺输入。有表时：
+没有 AlphaFold 3 结果表时，命令写出 `results/reproduce/mutations.csv`、Boltz2 用的 YAML，以及 AlphaFold 3.0.1 的 JSON。有结果表时：
 
 ```bash
 PAPD_AF3_COMPLEX_CSV=complex/combined_analysis_results.csv \
@@ -65,7 +65,7 @@ bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chai
 
 soft 分的宽度是阈值的 20%。三个物理分数是单体/复合物一对的平均：`SASA`、`RMSD`、`Dihedral`。传感倍数不参与。
 
-输出表里审稿人要看的是 `site`、`reason`、`structure_reference`，以及 `pareto_layer` 和 `selected`。`reason` 写出层号和三个 soft 分。
+输出表给使用者的是 `site`、`reason`、`structure_reference`，以及 `pareto_layer` 和 `selected`。`reason` 写出层号和三个 soft 分。别人用自己的复合物走同一条流程，不需要论文里的那批结果。
 
 ## 分步命令
 

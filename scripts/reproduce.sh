@@ -46,7 +46,7 @@ BINDER="$(head -n 1 "${OUT}/papd_covalent.chains")"
 
 if [[ ! -f "$CANDIDATES" ]]; then
   echo "没有候选表 ${CANDIDATES}。" >&2
-  echo "界面分析还需要 PyMOL 和 tict_toolkit/third_party/interfaceResidues_fixed.py。" >&2
+  echo "界面分析还需要 PyMOL 和 tict_toolkit/analysis/interfaceResidues_fixed.py。" >&2
   exit 1
 fi
 
@@ -63,6 +63,28 @@ fi
   --target-chain "$BINDER" \
   --residue-chain "$BINDER" \
   --overwrite
+
+"$PY" - "$BINDER" "${ROOT}/templates/template_PAPdscan.json" "${OUT}/mutations.csv" "${OUT}/af3" << 'PY'
+import csv
+import sys
+from pathlib import Path
+sys.path.insert(0, ".")
+from tict_toolkit.pipeline import render_af3_job
+binder, template, mutations, out_dir = sys.argv[1:]
+out = Path(out_dir)
+out.mkdir(parents=True, exist_ok=True)
+with open(mutations, encoding="utf-8") as handle:
+    for row in csv.DictReader(handle):
+        text = render_af3_job(
+            Path(template),
+            row["mutated_sequence"],
+            int(row["residue_number"]),
+            row["mutation_id"],
+            binder,
+        )
+        (out / f"{row['mutation_id']}.json").write_text(text, encoding="utf-8")
+print(out.resolve())
+PY
 
 if [[ -n "${PAPD_AF3_COMPLEX_CSV:-}" && -n "${PAPD_AF3_MONOMER_CSV:-}" ]]; then
   "$PY" scripts/score_sites.py \
