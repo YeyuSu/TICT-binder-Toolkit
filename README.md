@@ -43,15 +43,14 @@ bash scripts/reproduce.sh complex.cif chains.yaml
 bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chains.yaml examples/input/candidates.csv
 ```
 
-没有 AlphaFold 3 结果表时，命令停在这些输入文件。预测完成后：
+没有 AlphaFold 3 结果时，命令停在这些输入文件。预测完成后，把两个输出目录交给打分命令。目录里还没有 `combined_analysis_results.csv` 时，它会先算六个结构指标：
 
 ```bash
-PAPD_AF3_COMPLEX_CSV=complex/combined_analysis_results.csv \
-PAPD_AF3_MONOMER_CSV=monomer/combined_analysis_results.csv \
-PAPD_AF3_COMPLEX=complex \
-PAPD_AF3_MONOMER=monomer \
-PAPD_N=20 \
-bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chains.yaml
+python scripts/score_predictions.py \
+  --complex-dir af3_complex_out \
+  --monomer-dir af3_monomer_out \
+  --n 20 \
+  --output sites.csv
 ```
 
 `PAPD_N=20` 时从帕累托第一层往下取满 20 个。某一层放进去会超出时，该层按三个 soft 分之和从高到低补满剩余名额。

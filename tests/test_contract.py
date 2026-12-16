@@ -46,6 +46,33 @@ class TestAf3Template(unittest.TestCase):
         self.assertEqual(complex_job["bondedAtomPairs"][0][0], ["B", 10, "CA"])
 
 
+class TestScorePredictions(unittest.TestCase):
+    def test_existing_tables_are_not_recomputed(self):
+        work = Path(tempfile.mkdtemp())
+        try:
+            columns = "folder_name,avg_sasa,avg_rmsd,dihedral1_mean_final\n"
+            (work / "complex").mkdir()
+            (work / "monomer").mkdir()
+            (work / "complex" / "combined_analysis_results.csv").write_text(
+                columns + "site1,40,0.8,10\n", encoding="utf-8")
+            (work / "monomer" / "combined_analysis_results.csv").write_text(
+                columns + "site1,120,3,20\n", encoding="utf-8")
+            out = work / "sites.csv"
+            result = __import__("subprocess").run(
+                [sys.executable, str(ROOT / "scripts" / "score_predictions.py"),
+                 "--complex-dir", str(work / "complex"),
+                 "--monomer-dir", str(work / "monomer"),
+                 "--n", "1", "--output", str(out), "--binder-chain", "B"],
+                capture_output=True, text=True, cwd=ROOT,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            text = out.read_text(encoding="utf-8")
+            self.assertIn("site1:B", text)
+            self.assertIn("True", text)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+
 class TestUserEntry(unittest.TestCase):
     def test_missing_pymol_does_not_use_the_example_table(self):
         script = ROOT / "scripts" / "propose_sites.py"
