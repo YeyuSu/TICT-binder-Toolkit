@@ -65,7 +65,7 @@ bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chai
 
 soft 分的宽度是阈值的 20%。三个物理分数是单体/复合物一对的平均：`SASA`、`RMSD`、`Dihedral`。传感倍数不参与。
 
-输出表里审稿人要看的是 `site`、`reason`、`structure_reference`，以及 `pareto_layer` 和 `selected`。`reason` 写出层号和三个 soft 分。
+输出表给使用者的是 `site`、`reason`、`structure_reference`，以及 `pareto_layer` 和 `selected`。`reason` 写出层号和三个 soft 分。别人用自己的复合物走同一条流程，不需要论文里的那批结果。
 
 ## 分步命令
 
