@@ -37,7 +37,7 @@ python -m tict_toolkit.scoring.unified_analysis_runner --path <单体目录> --o
 bash scripts/reproduce.sh complex.cif chains.yaml
 ```
 
-这条命令用 PyMOL 选点，把每个位点突变成甘氨酸，并在 `results/reproduce/af3/` 写出 AlphaFold 3.0.1 的 JSON。仓库里的示例没有坐标，不能做几何选点，所以要带上已经写好的候选表：
+这条命令用 PyMOL 选点，把每个位点突变成甘氨酸，并写出两套 AlphaFold 3.0.1 输入：`results/reproduce/af3/monomer/` 只有 Binder 和 PAPDGLY，`results/reproduce/af3/complex/` 再加上 `partner_chains` 的序列。仓库里的示例不能做几何选点，所以要带上已经写好的候选表：
 
 ```bash
 bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chains.yaml examples/input/candidates.csv

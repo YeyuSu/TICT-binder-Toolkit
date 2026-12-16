@@ -46,7 +46,7 @@ if [[ -n "${PAPD_AF3_COMPLEX_CSV:-}" && -n "${PAPD_AF3_MONOMER_CSV:-}" ]]; then
     --n "${PAPD_N:-20}" \
     --output "${OUT}/sites.csv"
 else
-  echo "下一步：用 AlphaFold 3.0.1 分别预测 ${OUT}/af3 里每个 JSON 的复合物和单体。"
+  echo "下一步：用 AlphaFold 3.0.1 预测 ${OUT}/af3/complex 和 ${OUT}/af3/monomer。"
   echo "每个位点至少 5 个 seed-1_sample*，每个样本一个 *_model.cif。"
   echo "预测完成后："
   echo "  PAPD_AF3_COMPLEX_CSV=<复合物>/combined_analysis_results.csv \\"
