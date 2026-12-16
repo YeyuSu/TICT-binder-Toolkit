@@ -18,7 +18,7 @@ conda activate papd-sites
 
 `environment.yml` 锁定 Python、NumPy、Pandas、Biopython、SciPy、PyMOL 和 RDKit。没有 conda 时，`pip install -r requirements.txt` 只装 Python 包，装不上 PyMOL 和 RDKit。
 
-蛋白界面分析还需要把作者的 `interfaceResidues_fixed.py` 放到 `tict_toolkit/third_party/`。见该目录的 README。近邻 5 Å 分析不需要它。
+蛋白界面分析使用 `tict_toolkit/analysis/interfaceResidues_fixed.py`，并需要本机有 PyMOL。近邻 5 Å 分析不需要这个文件。
 
 AlphaFold 3 不在这个环境里。每个位点至少要有 5 个 `seed-1_sample*`，每个样本一个 `*_model.cif`。复合物和单体各跑一次：
 
