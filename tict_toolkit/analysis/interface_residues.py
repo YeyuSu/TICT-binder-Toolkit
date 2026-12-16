@@ -24,7 +24,8 @@ logger = logging.getLogger(__name__)
 def analyze_single_interface(
     cif_file: Path,
     target_chains: List[str],
-    cutoff: float = DEFAULT_INTERFACE_DASA_CUTOFF
+    cutoff: float = DEFAULT_INTERFACE_DASA_CUTOFF,
+    partner_chains: Optional[List[str]] = None,
 ) -> Optional[List[Dict[str, Any]]]:
     """
     Analyze interface residues for a single CIF file
@@ -51,6 +52,7 @@ def analyze_single_interface(
         
         # Build target chains Python list string
         target_chains_python_list = '[' + ', '.join([f"'{ch.upper()}'" for ch in target_chains]) + ']'
+        partner_chains_python_list = '[' + ', '.join([f"'{ch.upper()}'" for ch in (partner_chains or [])]) + ']'
         
         pymol_script = f"""
 import sys
@@ -98,8 +100,10 @@ if not other_chains:
     print("Error: No other chains found for interface analysis")
     exit(1)
 
-# Use first other chain as comparison chain
-chain_other = other_chains[0]
+# Prefer the partner chain named by the user. Otherwise use the first other chain.
+partner_chains_list = {partner_chains_python_list}
+preferred = [ch for ch in partner_chains_list if ch in all_chains]
+chain_other = preferred[0] if preferred else other_chains[0]
 
 # Analyze each target chain
 all_interface_residues = []

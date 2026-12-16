@@ -4,12 +4,10 @@
 
 `candidates.csv` 是已经选出的一个界面位点。界面分析本身还要 PyMOL 和 `interfaceResidues_fixed.py`。
 
-```bash
-bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chains.yaml
-```
-
-没有 AlphaFold 3 结果时，命令停在突变 CSV 和 YAML。挑选时设置：
+示例没有原子坐标，不能靠 PyMOL 选点。运行时带上候选表：
 
 ```bash
-PAPD_AF3_COMPLEX_CSV=... PAPD_AF3_MONOMER_CSV=... PAPD_N=20 bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chains.yaml
+bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chains.yaml examples/input/candidates.csv
 ```
+
+自己的复合物不要带第三个参数。命令会按 `chains.yaml` 选点。
