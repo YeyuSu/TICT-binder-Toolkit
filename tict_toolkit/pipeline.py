@@ -4,7 +4,9 @@ Chain ids come from the caller. This module does not choose sites or scores.
 AlphaFold 3 for the paper is 3.0.1. Its PAPD block is templates/template_PAPdscan.json.
 """
 
+import csv
 import json
+import shutil
 from pathlib import Path
 
 AF3_VERSION = "3.0.1"
@@ -63,3 +65,60 @@ def render_af3_job(
     bond[1] = int(residue_number)
     job["name"] = name
     return json.dumps(job, indent=2, ensure_ascii=False) + "\n"
+
+
+def pymol_on_path() -> bool:
+    return shutil.which("pymol") is not None
+
+
+def partner_chain_list(chains: dict) -> list:
+    raw = chains.get("partner_chains", "")
+    return [part.strip() for part in raw.replace(",", " ").split() if part.strip()]
+
+
+def select_sites(cif_file: Path, chains: dict) -> list:
+    """Select PAPD sites on one complex. Requires PyMOL for the geometry."""
+    if not pymol_on_path():
+        raise RuntimeError(
+            "没有找到 PyMOL。界面和 5 Å 选点都要调用 pymol。"
+            "装好后重试，或传入已经写好的候选 CSV。"
+        )
+    binder = chains["binder_chain"].upper()
+    partners = [chain.upper() for chain in partner_chain_list(chains)]
+    cutoff = float(chains["cutoff"])
+    rule = chains["site_rule"]
+    cif_file = Path(cif_file)
+    if rule == "interface":
+        from tict_toolkit.analysis.interface_residues import analyze_single_interface
+        rows = analyze_single_interface(cif_file, [binder], cutoff, partners or None)
+    elif rule == "proximity":
+        from tict_toolkit.analysis.proximity_residues import analyze_single_proximity
+        targets = partners or ["A"]
+        chosen = {}
+        for partner in targets:
+            found = analyze_single_proximity(cif_file, partner, binder, cutoff) or []
+            for row in found:
+                key = (row.get("chain", binder), int(row["residue_number"]))
+                previous = chosen.get(key)
+                distance = row.get("distance")
+                if previous is None or (
+                    distance is not None and distance < previous.get("distance", 1e9)
+                ):
+                    chosen[key] = row
+        rows = list(chosen.values())
+    else:
+        raise ValueError(f"site_rule 只能是 interface 或 proximity，收到 {rule}")
+    if not rows:
+        raise RuntimeError(f"在 {cif_file.name} 上没有选出位点。检查链名和 cutoff。")
+    return rows
+
+
+def write_candidate_csv(rows: list, path: Path) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fieldnames = ["binder_id", "chain", "residue_number", "residue_type", "dASA", "distance"]
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(row)

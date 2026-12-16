@@ -37,6 +37,24 @@ class TestAf3Template(unittest.TestCase):
         self.assertEqual(job["name"], "example_model_0_LEU10G")
 
 
+class TestUserEntry(unittest.TestCase):
+    def test_missing_pymol_does_not_use_the_example_table(self):
+        script = ROOT / "scripts" / "propose_sites.py"
+        work = Path(tempfile.mkdtemp())
+        try:
+            result = __import__("subprocess").run(
+                [sys.executable, str(script), str(EXAMPLE / "example_model_0.cif"),
+                 str(EXAMPLE / "chains.yaml"), "--output-dir", str(work)],
+                capture_output=True, text=True, cwd=ROOT,
+                env={**__import__("os").environ, "PATH": "/usr/bin:/bin"},
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("PyMOL", result.stderr + result.stdout)
+            self.assertFalse((work / "mutations.csv").exists())
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+
 class TestStructureId(unittest.TestCase):
     def test_stem_is_kept(self):
         self.assertEqual(structure_id_from_path(Path("design_model_0.cif")), "design_model_0")
