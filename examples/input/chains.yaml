@@ -1,0 +1,6 @@
+structure_id: example_model_0
+binder_chain: B
+partner_chains: A
+mode: protein
+site_rule: interface
+cutoff: 1.0

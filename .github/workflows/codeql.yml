@@ -26,6 +26,11 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v3
 
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+
     - name: Initialize CodeQL
       uses: github/codeql-action/init@v2
       with:
@@ -36,4 +41,8 @@ jobs:
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v2
+      with:
+        # This repository does not have GitHub code scanning enabled.
+        # Uploading SARIF fails the job even after a successful analysis.
+        upload: never
 

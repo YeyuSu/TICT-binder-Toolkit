@@ -14,7 +14,7 @@ from typing import Dict, List, Optional, Any, Tuple
 from multiprocessing import Pool
 
 from tict_toolkit.config import DEFAULT_PROXIMITY_CUTOFF, DEFAULT_MAX_WORKERS, DEFAULT_TIMEOUT
-from tict_toolkit.utils.file_utils import find_cif_files
+from tict_toolkit.utils.file_utils import find_cif_files, structure_id_from_path
 from tict_toolkit.utils.pymol_utils import run_pymol_script
 
 logger = logging.getLogger(__name__)
@@ -90,10 +90,21 @@ try:
     for resi, resn in stored.results:
         unique_res[resi] = resn
     
-    proximity_residues = [
-        {{'residue_number': int(resi), 'residue_type': resn}}
-        for resi, resn in sorted(unique_res.items(), key=lambda x: x[0])
-    ]
+    proximity_residues = []
+    for resi, resn in sorted(unique_res.items(), key=lambda x: x[0]):
+        dist_name = "tmpdist_" + str(resi)
+        dist = cmd.distance(
+            dist_name,
+            "{{complex_obj}} and chain {{chain_a}} and resi " + str(resi),
+            "{{complex_obj}} and chain {{chain_b}}",
+        )
+        cmd.delete(dist_name)
+        proximity_residues.append({{
+            'residue_number': int(resi),
+            'residue_type': resn,
+            'chain': chain_a,
+            'distance': round(float(dist), 3),
+        }})
 
     with open(r'{temp_output.name}', 'w') as f:
         json.dump(proximity_residues, f, indent=2)
@@ -122,15 +133,17 @@ cmd.quit()
             proximity_data = result
         
         # Extract binder_id
-        binder_id = cif_file.stem.replace('_model', '').replace('_0', '')
+        binder_id = structure_id_from_path(cif_file)
         
         # Convert to result format
         results = []
         for residue in proximity_data:
             results.append({
                 'binder_id': binder_id,
+                'chain': residue.get('chain', query_chain),
                 'residue_number': residue['residue_number'],
-                'residue_type': residue['residue_type']
+                'residue_type': residue['residue_type'],
+                'distance': residue.get('distance'),
             })
         
         # Cleanup
@@ -256,7 +269,7 @@ def analyze_proximity_residues(
     # Save to CSV if requested
     if output_csv:
         with open(output_csv, 'w', newline='', encoding='utf-8') as f:
-            fieldnames = ['binder_id', 'residue_number', 'residue_type']
+            fieldnames = ['binder_id', 'chain', 'residue_number', 'residue_type', 'distance']
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
             writer.writerows(all_results)

@@ -1,0 +1,29 @@
+data_example
+#
+loop_
+_entity_poly.entity_id
+_entity_poly.pdbx_strand_id
+_entity_poly.type
+1 A polypeptide(L)
+2 B polypeptide(L)
+#
+loop_
+_entity_poly_seq.entity_id
+_entity_poly_seq.hetero
+_entity_poly_seq.mon_id
+_entity_poly_seq.num
+2 . MET 1
+2 . LYS 2
+2 . LEU 3
+2 . LEU 4
+2 . VAL 5
+2 . VAL 6
+2 . VAL 7
+2 . PHE 8
+2 . CYS 9
+2 . LEU 10
+2 . ALA 11
+2 . VAL 12
+2 . LEU 13
+2 . ALA 14
+#
