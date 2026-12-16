@@ -52,6 +52,9 @@ htmlcov/
 *.pdb
 *.cif
 *.mol2
+!examples/
+!examples/**
+!examples/**/*.cif
 
 # Data files (keep structure, ignore large files)
 data/*.pkl
@@ -65,8 +68,12 @@ output/
 *.csv
 *.xlsx
 *.json
-!examples/*.csv
-!examples/*.json
+!examples/
+!examples/**
+!examples/**/*.csv
+!examples/**/*.json
+!examples/**/*.cif
+!examples/**/*.yaml
 
 # Logs
 *.log
@@ -76,9 +83,7 @@ logs/
 Thumbs.db
 .DS_Store
 
-# Archive (keep structure)
-archive/
-!archive/README.md
+# Archive stays in the repository. It is history, not the entry point.
 
 # Temporary files
 *.tmp

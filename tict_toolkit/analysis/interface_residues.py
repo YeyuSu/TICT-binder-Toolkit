@@ -15,7 +15,7 @@ from multiprocessing import Pool
 from concurrent.futures import ProcessPoolExecutor
 
 from tict_toolkit.config import DEFAULT_INTERFACE_DASA_CUTOFF, DEFAULT_MAX_WORKERS, DEFAULT_TIMEOUT
-from tict_toolkit.utils.file_utils import find_cif_files
+from tict_toolkit.utils.file_utils import find_cif_files, structure_id_from_path
 from tict_toolkit.utils.pymol_utils import run_pymol_script
 
 logger = logging.getLogger(__name__)
@@ -161,7 +161,7 @@ cmd.quit()
             interface_data = result
         
         # Extract binder_id
-        binder_id = cif_file.stem.replace('_model', '')
+        binder_id = structure_id_from_path(cif_file)
         
         # Convert to result format
         results = []

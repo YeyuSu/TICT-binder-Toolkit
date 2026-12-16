@@ -107,8 +107,10 @@ def generate_single_mutations(
             # Generate mutation ID: binder_id_原始残基类型残基编号突变目标
             original_aa_three = AMINO_ACIDS_ONE_TO_THREE.get(original_aa, 'UNK')
             mutation_id = f"{binder_id}_{original_aa_three}{residue_number}{DEFAULT_MUTATION_TARGET}"
+            site = f"{binder_id}:{chain_id}:{residue_number}:{residue_type}>G"
             
             mutations.append({
+                'site': site,
                 'mutation_id': mutation_id,
                 'binder_id': binder_id,
                 'chain': chain_id,
@@ -148,36 +150,28 @@ def process_single_binder(
         for chain, residue_number, residue_type in residue_data:
             chain_residues[chain].append((residue_number, residue_type))
         
-        # Find CIF file
+        # binder_id is the CIF stem. Also accept the older *_model names.
+        cif_names = (
+            f"{binder_id}.cif",
+            f"{binder_id}_model_0.cif",
+            f"{binder_id}_model.cif",
+        )
         cif_file = None
-        cif_file_name = f"{binder_id}_model_0.cif"
-        
-        # Search in cif_dir and subdirectories
-        for item in cif_dir.iterdir():
-            if item.is_file() and item.name == cif_file_name:
-                cif_file = item
-                break
-            elif item.is_dir() and not item.name.startswith('seed-'):
-                potential_file = item / cif_file_name
-                if potential_file.exists():
-                    cif_file = potential_file
-                    break
-        
-        # Also try without _0 suffix
-        if not cif_file:
-            cif_file_name_alt = f"{binder_id}_model.cif"
+        for cif_file_name in cif_names:
             for item in cif_dir.iterdir():
-                if item.is_file() and item.name == cif_file_name_alt:
+                if item.is_file() and item.name == cif_file_name:
                     cif_file = item
                     break
-                elif item.is_dir() and not item.name.startswith('seed-'):
-                    potential_file = item / cif_file_name_alt
+                if item.is_dir() and not item.name.startswith('seed-'):
+                    potential_file = item / cif_file_name
                     if potential_file.exists():
                         cif_file = potential_file
                         break
+            if cif_file:
+                break
         
         if not cif_file:
-            error_msg = f"CIF file not found: {cif_file_name}"
+            error_msg = f"CIF file not found: {cif_names[0]}"
             logger.warning(f"[进程 {process_id}] {binder_id}: {error_msg}")
             return None, error_msg
         
@@ -301,7 +295,7 @@ def generate_mutations(
     if output_csv:
         with open(output_csv, 'w', newline='', encoding='utf-8') as f:
             fieldnames = [
-                'mutation_id', 'binder_id', 'chain', 'original_residue_type',
+                'site', 'mutation_id', 'binder_id', 'chain', 'original_residue_type',
                 'residue_number', 'mutated_to', 'mutated_sequence'
             ]
             writer = csv.DictWriter(f, fieldnames=fieldnames)
