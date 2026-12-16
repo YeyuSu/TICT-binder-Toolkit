@@ -31,13 +31,19 @@ python -m tict_toolkit.scoring.unified_analysis_runner --path <单体目录> --o
 
 ## 一条命令
 
-示例结构只用来检查接线，不是实验结构。
+准备自己的复合物 `complex.cif` 和链角色文件。`binder_chain` 是要引入 PAPD 的链，`partner_chains` 是靶标链。`site_rule` 用 `interface`（蛋白界面，dASA）或 `proximity`（5 Å）。文件名去掉 `.cif` 就是结构 id。
 
 ```bash
-bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chains.yaml
+bash scripts/reproduce.sh complex.cif chains.yaml
 ```
 
-没有 AlphaFold 3 结果表时，命令写出 `results/reproduce/mutations.csv`、Boltz2 用的 YAML，以及 AlphaFold 3.0.1 的 JSON。有结果表时：
+这条命令用 PyMOL 选点，把每个位点突变成甘氨酸，并在 `results/reproduce/af3/` 写出 AlphaFold 3.0.1 的 JSON。仓库里的示例没有坐标，不能做几何选点，所以要带上已经写好的候选表：
+
+```bash
+bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chains.yaml examples/input/candidates.csv
+```
+
+没有 AlphaFold 3 结果表时，命令停在这些输入文件。预测完成后：
 
 ```bash
 PAPD_AF3_COMPLEX_CSV=complex/combined_analysis_results.csv \
