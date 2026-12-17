@@ -29,8 +29,7 @@ def combined_table(prediction_dir: Path, python: str) -> Path:
     )
     if completed.returncode != 0 or not table.is_file():
         raise SystemExit(
-            f"没有得到 {table}。每个位点目录里需要至少 5 个 seed-1_sample*，"
-            "每个样本一个 *_model.cif。"
+            f"没有得到 {table}。每个位点目录里需要 seed-<seed>_sample-<sample> 下的模型 CIF。"
         )
     return table
 
