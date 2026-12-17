@@ -3,7 +3,7 @@
 别人给出 Binder–靶标复合物后，这个仓库做两件事：
 
 1. 在 Binder 上列出可引入 PAPD 的位点：界面残基（dASA > 1.0），或距离配体/靶标链 5 Å 以内的残基。每个位点单独突变成甘氨酸。
-2. 对每个位点分别预测 AlphaFold 3 复合物和单体后，用 soft gate 和帕累托层挑出预期能工作的位点。
+2. 对每个位点分别预测 AlphaFold 3 复合物和单体后，用六个指标的 sigmoid 加权平均排序，取得分最高的位点。
 
 论文用的预测程序是 AlphaFold 3.0.1。每个位点的输入是 `templates/template_PAPdscan.json`：配体由其中的 `userCCD` 定义为 `PAPDGLY`，`C13` 接到该甘氨酸的 `CA`。说明见 `data/LIGAND.md`。
 
@@ -53,24 +53,24 @@ python scripts/score_predictions.py \
   --output sites.csv
 ```
 
-`PAPD_N=20` 时从帕累托第一层往下取满 20 个。某一层放进去会超出时，该层按三个 soft 分之和从高到低补满剩余名额。
+`--n 20` 取得分最高的 20 个。分数是六个 sigmoid 的平均，每一项权重都是 1/6。
 
 链角色写在 `chains.yaml` 的 `binder_chain`，不要依赖默认的链 B。
 
-## 挑选用的六列
+## 分数
 
-| 列 | 来源 | 方向 | 阈值 |
-| --- | --- | --- | --- |
-| `monomer_avg_sasa` | 单体 SASA | 越大越好 | 100 |
-| `avg_sasa` | 复合物 SASA | 越小越好 | 50 |
-| `monomer_avg_rmsd` | 单体 RMSD | 越大越好 | 2 |
-| `avg_rmsd` | 复合物 RMSD | 越小越好 | 1 |
-| `monomer_dihedral1_mean_final` | 单体 `dihedral1_mean_final` | 越大越好 | 30 |
-| `dihedral1_mean` | 复合物 `dihedral1_mean_final` | 越小越好 | 15 |
+六列的顺序、方向和阈值如下。`s_i = sigmoid(方向 × (x/T - 1) / 0.2)`，位点分数是这六个 `s_i` 的平均。
 
-soft 分的宽度是阈值的 20%。三个物理分数是单体/复合物一对的平均：`SASA`、`RMSD`、`Dihedral`。传感倍数不参与。
+| 列 | 来源 | 方向 | 阈值 T | 权重 |
+| --- | --- | --- | --- | --- |
+| `monomer_avg_rmsd` | 单体 RMSD | 越大越好 | 2 | 1/6 |
+| `avg_rmsd` | 复合物 RMSD | 越小越好 | 1 | 1/6 |
+| `monomer_avg_sasa` | 单体 SASA | 越大越好 | 100 | 1/6 |
+| `avg_sasa` | 复合物 SASA | 越小越好 | 50 | 1/6 |
+| `monomer_dihedral1_mean_final` | 单体二面角 | 越大越好 | 30 | 1/6 |
+| `dihedral1_mean` | 复合物 `dihedral1_mean_final` | 越小越好 | 15 | 1/6 |
 
-输出表给使用者的是 `site`、`reason`、`structure_reference`，以及 `pareto_layer` 和 `selected`。`reason` 写出层号和三个 soft 分。别人用自己的复合物走同一条流程，不需要论文里的那批结果。
+输出表给出 `site`、`score`、`rank`、`reason` 和 `structure_reference`。别人用自己的复合物走同一条流程。
 
 ## 分步命令
 
@@ -86,7 +86,7 @@ python scripts/score_sites.py --complex-csv complex/combined_analysis_results.cs
 
 ## 目录
 
-- `tict_toolkit/`：现行代码。`scoring/soft_gate_pareto.py` 和 `scoring/unified_analysis_runner.py` 是原打分脚本。
+- `tict_toolkit/`：现行代码。位点分数在 `scoring/weighted_sigmoid.py`。`scoring/unified_analysis_runner.py` 计算六个结构指标。
 - `scripts/`：命令行入口。
 - `templates/papd_covalent.yaml`：通用共价模板。旧的 MTX / SHP2 模板在 `archive/legacy/templates/`。
 - `archive/legacy/`：带日期的旧脚本，不再作为入口。

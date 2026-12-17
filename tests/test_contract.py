@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import numpy as np
 import sys
 import tempfile
 import unittest
@@ -14,9 +15,13 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from tict_toolkit.mutation import generate_mutations
 from tict_toolkit.pipeline import AF3_VERSION, load_chains, render_af3_job, render_covalent_template
 from tict_toolkit.scoring.join_metrics import join_af3_runs
-from tict_toolkit.scoring.select_n import select_top_n
+from tict_toolkit.scoring.weighted_sigmoid import WEIGHTS, score_frame
 from tict_toolkit.utils.file_utils import structure_id_from_path
 from tict_toolkit.yaml_generator import generate_yaml_from_mutations
+
+
+def np_allclose_weights():
+    return bool(np.allclose(WEIGHTS, np.full(6, 1.0 / 6.0)))
 
 
 ROOT = Path(__file__).parent.parent
@@ -139,7 +144,7 @@ class TestProposeExample(unittest.TestCase):
             shutil.rmtree(work, ignore_errors=True)
 
 
-class TestParetoSelection(unittest.TestCase):
+class TestWeightedSigmoid(unittest.TestCase):
     def _rows(self):
         return pd.DataFrame([
             {"folder_name": "A", "monomer_avg_sasa": 400, "avg_sasa": 5,
@@ -153,17 +158,14 @@ class TestParetoSelection(unittest.TestCase):
              "monomer_dihedral1_mean_final": 20, "dihedral1_mean": 40},
         ])
 
-    def test_layers_fill_to_n(self):
-        scored = select_top_n(self._rows(), 2)
-        self.assertEqual(int(scored.loc[scored["folder_name"] == "A", "pareto_layer"].iloc[0]), 1)
-        selected = scored.loc[scored["selected"], "folder_name"].tolist()
+    def test_top_n_follows_the_mean_of_six_sigmoids(self):
+        self.assertTrue(np_allclose_weights())
+        scored = score_frame(self._rows(), 2)
+        self.assertEqual(scored.loc[scored["folder_name"] == "A", "rank"].iloc[0], 1)
+        selected = set(scored.loc[scored["selected"], "folder_name"])
+        top = set(scored.nsmallest(2, "rank")["folder_name"])
+        self.assertEqual(selected, top)
         self.assertEqual(len(selected), 2)
-        self.assertIn("A", selected)
-        layer2 = scored.loc[scored["pareto_layer"] == 2].copy()
-        self.assertGreaterEqual(len(layer2), 1)
-        layer2["score_sum"] = layer2["SASA"] + layer2["RMSD"] + layer2["Dihedral"]
-        best_layer2 = layer2.sort_values("score_sum", ascending=False).iloc[0]["folder_name"]
-        self.assertIn(best_layer2, selected)
 
     def test_join_uses_folded_dihedral_for_both_sides(self):
         complex_df = pd.DataFrame([{
