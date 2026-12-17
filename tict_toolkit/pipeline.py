@@ -31,14 +31,35 @@ def load_chains(path: Path) -> dict:
     return data
 
 
-def render_covalent_template(template_path: Path, binder_chain: str) -> str:
-    """Fill the binder chain id into the covalent PAPDL template."""
+LIGAND_TOKEN = "__LIGAND__"
+
+
+def render_covalent_template(template_path: Path, binder_chain: str, ligand_chain: str = "C") -> str:
+    """Fill binder and ligand chain ids. The bond remains PAPDL C13 to CA."""
     text = Path(template_path).read_text(encoding="utf-8")
     if BINDER_TOKEN not in text:
         raise ValueError(f"{template_path} has no {BINDER_TOKEN} placeholder")
     if not binder_chain or len(binder_chain) != 1 or not binder_chain.isalpha():
         raise ValueError("binder_chain must be a single letter")
+    ligand = ligand_chain.upper()
+    if LIGAND_TOKEN in text:
+        text = text.replace(LIGAND_TOKEN, ligand)
     return text.replace(BINDER_TOKEN, binder_chain.upper())
+
+
+def ligand_chain_id(occupied) -> str:
+    """Chain id for PAPDGLY. Prefer C. Otherwise the first free letter.
+
+    The bond stays PAPDGLY C13 to the binder glycine CA. Only the chain
+    letter changes, so it does not collide with the binder or the partners.
+    """
+    used = {str(chain).upper() for chain in occupied if chain}
+    if "C" not in used:
+        return "C"
+    for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+        if letter not in used:
+            return letter
+    raise ValueError("没有空闲的单字母链号可以给 PAPD 配体")
 
 
 def _protein_entry(chain_id: str, sequence: str) -> dict:
@@ -61,6 +82,7 @@ def render_af3_job(
     name: str,
     binder_chain: str = "B",
     partners: list = None,
+    ligand_chain: str = None,
 ) -> str:
     """Fill one AlphaFold 3 PAPD-scan job from the supplied template.
 
@@ -80,6 +102,13 @@ def render_af3_job(
     job["name"] = name
     if partners:
         job["sequences"] = [_protein_entry(item["id"], item["sequence"]) for item in partners] + job["sequences"]
+    occupied = [chain] + [item["id"] for item in (partners or [])]
+    ligand_chain = (ligand_chain or ligand_chain_id(occupied)).upper()
+    for entry in job["sequences"]:
+        ligand = entry.get("ligand")
+        if ligand is not None:
+            ligand["id"] = ligand_chain
+    job["bondedAtomPairs"][0][1][0] = ligand_chain
     return json.dumps(job, indent=2, ensure_ascii=False) + "\n"
 
 
