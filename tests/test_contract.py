@@ -12,9 +12,11 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from tict_toolkit.analysis.interface_residues import interface_comparison_chains
 from tict_toolkit.mutation import generate_mutations
 from tict_toolkit.pipeline import (
     AF3_VERSION,
+    ligand_chain_id,
     load_chains,
     partner_sequences,
     render_af3_job,
@@ -254,8 +256,30 @@ ATOM 8 CA LEU B 12
             self.assertEqual(len(found), 1)
             folders = find_valid_folders(str(work))
             self.assertEqual([Path(path).name for path in folders], ["job_a"])
+            one_job = find_valid_folders(str(work / "job_a"))
+            self.assertEqual([Path(path).name for path in one_job], ["job_a"])
         finally:
             shutil.rmtree(work, ignore_errors=True)
+
+    def test_ligand_chain_avoids_binder_and_partners(self):
+        self.assertEqual(ligand_chain_id(["B", "A"]), "C")
+        self.assertEqual(ligand_chain_id(["C", "A"]), "B")
+        template = ROOT / "templates" / "template_PAPdscan.json"
+        job = json.loads(render_af3_job(
+            template, "GL", 2, "site", "C",
+            partners=[{"id": "A", "sequence": "M"}],
+            ligand_chain="B",
+        ))
+        protein_ids = [item["protein"]["id"] for item in job["sequences"] if "protein" in item]
+        ligand_ids = [item["ligand"]["id"] for item in job["sequences"] if "ligand" in item]
+        self.assertEqual(ligand_ids, ["B"])
+        self.assertNotIn("B", protein_ids)
+        self.assertEqual(job["bondedAtomPairs"][0][0], ["C", 2, "CA"])
+        self.assertEqual(job["bondedAtomPairs"][0][1], ["B", 1, "C13"])
+
+    def test_interface_uses_every_partner_chain(self):
+        self.assertEqual(interface_comparison_chains(["A", "D"], ["D", "A", "E"]), ["A", "D"])
+        self.assertEqual(interface_comparison_chains([], ["A", "D"]), ["A"])
 
 
 if __name__ == "__main__":

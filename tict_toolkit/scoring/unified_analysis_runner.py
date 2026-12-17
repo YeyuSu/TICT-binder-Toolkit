@@ -769,6 +769,13 @@ def _extract_chain_pair_pae_min(data) -> Tuple[Optional[float], Optional[float]]
 # ===========================================================================
 
 def find_valid_folders(base_path: str) -> List[str]:
+    """Site folders under base_path, or base_path itself when it is one job.
+
+    A single AlphaFold 3 job directory has seed-*_sample-* children. That
+    directory is one site. A parent directory is a set of those job folders.
+    """
+    if _check_folder_structure(base_path):
+        return [base_path]
     folders = []
     for item in os.listdir(base_path):
         item_path = os.path.join(base_path, item)

@@ -9,12 +9,14 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from tict_toolkit.mutation import generate_mutations
 from tict_toolkit.pipeline import (
+    ligand_chain_id,
     load_chains,
+    partner_chain_list,
     partner_sequences,
     render_af3_job,
-    sequence_index,
     render_covalent_template,
     select_sites,
+    sequence_index,
     write_candidate_csv,
 )
 from tict_toolkit.yaml_generator import generate_yaml_from_mutations
@@ -46,9 +48,11 @@ def main():
         print(f"选出 {len(rows)} 个位点: {candidates.resolve()}")
 
     binder = chains["binder_chain"].upper()
+    ligand = ligand_chain_id([binder] + [chain.upper() for chain in partner_chain_list(chains)])
     template = render_covalent_template(
         Path(__file__).resolve().parent.parent / "templates" / "papd_covalent.yaml",
         binder,
+        ligand,
     )
     rendered = out / "papd_covalent.yaml"
     rendered.write_text(template, encoding="utf-8")
@@ -79,17 +83,25 @@ def main():
             bond_index = sequence_index(args.complex, binder, int(row["residue_number"]))
         except ValueError as exc:
             raise SystemExit(str(exc))
-        shared = (
+        monomer = render_af3_job(
             af3_template,
             row["mutated_sequence"],
             bond_index,
             row["mutation_id"],
             binder,
+            ligand_chain=ligand,
         )
-        monomer = render_af3_job(*shared)
         (monomer_dir / f"{row['mutation_id']}.json").write_text(monomer, encoding="utf-8")
         if partners:
-            complex_job = render_af3_job(*shared, partners=partners)
+            complex_job = render_af3_job(
+                af3_template,
+                row["mutated_sequence"],
+                bond_index,
+                row["mutation_id"],
+                binder,
+                partners=partners,
+                ligand_chain=ligand,
+            )
             (complex_dir / f"{row['mutation_id']}.json").write_text(complex_job, encoding="utf-8")
 
     yaml_dir = out / "yaml"
