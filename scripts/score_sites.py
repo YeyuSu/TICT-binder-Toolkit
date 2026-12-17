@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Join complex and monomer AF3 tables and keep N Pareto-layer sites."""
+"""Join complex and monomer AF3 tables and keep the N highest sigmoid scores."""
 
 import argparse
 import sys
@@ -10,7 +10,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from tict_toolkit.scoring.join_metrics import join_af3_runs
-from tict_toolkit.scoring.select_n import select_top_n
+from tict_toolkit.scoring.weighted_sigmoid import score_frame
 
 
 def _reference(folder_name: str, complex_dir: str, monomer_dir: str) -> str:
@@ -37,15 +37,14 @@ def main():
         pd.read_csv(args.complex_csv),
         pd.read_csv(args.monomer_csv),
     )
-    scored = select_top_n(joined, args.n)
+    scored = score_frame(joined, args.n)
     if "site" not in scored.columns:
         chain = args.binder_chain or "?"
         scored.insert(0, "site", scored["folder_name"].map(lambda name: f"{name}:{chain}"))
     scored["structure_reference"] = scored["folder_name"].map(
         lambda name: _reference(name, args.complex_dir, args.monomer_dir)
     )
-    front = ["site", "rank", "selected", "pareto_layer", "front", "reason", "structure_reference",
-             "SASA", "RMSD", "Dihedral", "folder_name"]
+    front = ["site", "rank", "score", "selected", "reason", "structure_reference", "folder_name"]
     columns = [column for column in front if column in scored.columns]
     columns += [column for column in scored.columns if column not in columns]
     scored = scored[columns]
