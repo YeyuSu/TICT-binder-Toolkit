@@ -493,8 +493,10 @@ def _calculate_optimized_rmsd_matrix(cif_files: List[str],
             avg_rmsd = float(np.mean(valid))
             max_rmsd = float(np.max(valid))
         else:
-            avg_rmsd = float('nan')
-            max_rmsd = float('nan')
+            # One AlphaFold 3 sample has no pair to compare. Leave the pairwise
+            # mean unchanged whenever two or more models exist.
+            avg_rmsd = 0.0 if n == 1 else float('nan')
+            max_rmsd = 0.0 if n == 1 else float('nan')
         fixed_sample_results.append({
             'fixed_sample': fixed_idx,
             'avg_rmsd': avg_rmsd,
@@ -646,20 +648,12 @@ def analyze_single_folder(folder_path: str) -> Dict:
     folder_path = str(Path(folder_path).resolve())
 
     try:
-        sample_dirs = sorted(glob.glob(os.path.join(folder_path, 'seed-1_sample*')))
-        if len(sample_dirs) < 5:
-            return _create_error_result(folder_path,
-                                        f"只找到 {len(sample_dirs)} 个子文件夹，需要至少5个")
-
-        cif_files = []
-        for d in sample_dirs:
-            files = glob.glob(os.path.join(d, '*_model.cif'))
-            if files:
-                cif_files.append(files[0])
-
-        if len(cif_files) < 5:
-            return _create_error_result(folder_path,
-                                        f"只找到 {len(cif_files)} 个CIF文件，需要至少5个")
+        cif_files = list_model_cifs(folder_path)
+        if not cif_files:
+            return _create_error_result(
+                folder_path,
+                "没有找到 seed-*_sample-* 里的模型 CIF",
+            )
 
         # RMSD 矩阵（纯 numpy Kabsch，无 PyMOL）
         rmsd_results = _calculate_optimized_rmsd_matrix(cif_files)
@@ -784,12 +778,26 @@ def find_valid_folders(base_path: str) -> List[str]:
     return folders
 
 
+def list_model_cifs(folder_path: str) -> List[str]:
+    """Model CIFs from the lab layout or from AlphaFold 3.0.1.
+
+    AlphaFold 3 writes ``seed-<seed>_sample-<sample>/<name>_model.cif``.
+    One or more samples are enough. The older ``seed-1_sample*/*_model.cif``
+    layout is included by the same pattern.
+    """
+    folder = Path(folder_path)
+    found = []
+    for sample_dir in sorted(folder.glob("seed-*_sample-*")):
+        if not sample_dir.is_dir():
+            continue
+        models = sorted(sample_dir.glob("*_model.cif")) or sorted(sample_dir.glob("model.cif"))
+        if models:
+            found.append(str(models[0]))
+    return found
+
+
 def _check_folder_structure(folder_path: str) -> bool:
-    sample_dirs = glob.glob(os.path.join(folder_path, 'seed-1_sample*'))
-    if len(sample_dirs) < 5:
-        return False
-    return sum(1 for d in sample_dirs
-               if glob.glob(os.path.join(d, '*_model.cif'))) >= 5
+    return bool(list_model_cifs(folder_path))
 
 
 def find_json_files(base_path: str) -> Dict[str, List[str]]:

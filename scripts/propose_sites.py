@@ -12,6 +12,7 @@ from tict_toolkit.pipeline import (
     load_chains,
     partner_sequences,
     render_af3_job,
+    sequence_index,
     render_covalent_template,
     select_sites,
     write_candidate_csv,
@@ -74,10 +75,14 @@ def main():
     else:
         print("复合物 CIF 里没有读到 partner_chains 的序列，只写出单体输入。")
     for row in mutations:
+        try:
+            bond_index = sequence_index(args.complex, binder, int(row["residue_number"]))
+        except ValueError as exc:
+            raise SystemExit(str(exc))
         shared = (
             af3_template,
             row["mutated_sequence"],
-            int(row["residue_number"]),
+            bond_index,
             row["mutation_id"],
             binder,
         )
