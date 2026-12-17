@@ -83,6 +83,20 @@ def render_af3_job(
     return json.dumps(job, indent=2, ensure_ascii=False) + "\n"
 
 
+def sequence_index(cif_file: Path, chain_id: str, residue_number: int) -> int:
+    """1-based position of a CIF residue in that chain's sequence.
+
+    AlphaFold 3 bondedAtomPairs uses this index, not the author residue number.
+    """
+    from tict_toolkit.utils.cif_parser import parse_cif_sequence
+    info = parse_cif_sequence(Path(cif_file), chain_id.upper())
+    if not info or residue_number not in info["residue_numbers"]:
+        raise ValueError(
+            f"链 {chain_id} 的序列里没有残基号 {residue_number}，无法写成 AlphaFold 3 的序列位置。"
+        )
+    return info["residue_numbers"].index(residue_number) + 1
+
+
 def partner_sequences(cif_file: Path, chains: dict) -> list:
     """Read partner-chain sequences from the complex. Skips chains with no sequence."""
     from tict_toolkit.utils.cif_parser import parse_cif_sequence

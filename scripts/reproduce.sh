@@ -47,7 +47,7 @@ if [[ -n "${PAPD_AF3_COMPLEX_CSV:-}" && -n "${PAPD_AF3_MONOMER_CSV:-}" ]]; then
     --output "${OUT}/sites.csv"
 else
   echo "下一步：用 AlphaFold 3.0.1 预测 ${OUT}/af3/complex 和 ${OUT}/af3/monomer。"
-  echo "每个位点至少 5 个 seed-1_sample*，每个样本一个 *_model.cif。"
+  echo "每个位点目录使用 AlphaFold 3.0.1 的 seed-<seed>_sample-<sample>/<name>_model.cif。"
   echo "预测完成后："
   echo "  $PY scripts/score_predictions.py --complex-dir <复合物输出> --monomer-dir <单体输出> --n 20 --output sites.csv"
 fi

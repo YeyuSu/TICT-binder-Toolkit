@@ -13,7 +13,15 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from tict_toolkit.mutation import generate_mutations
-from tict_toolkit.pipeline import AF3_VERSION, load_chains, render_af3_job, render_covalent_template
+from tict_toolkit.pipeline import (
+    AF3_VERSION,
+    load_chains,
+    partner_sequences,
+    render_af3_job,
+    render_covalent_template,
+    sequence_index,
+)
+from tict_toolkit.scoring.unified_analysis_runner import find_valid_folders, list_model_cifs
 from tict_toolkit.scoring.join_metrics import join_af3_runs
 from tict_toolkit.scoring.weighted_sigmoid import WEIGHTS, score_frame
 from tict_toolkit.utils.file_utils import structure_id_from_path
@@ -186,6 +194,68 @@ class TestWeightedSigmoid(unittest.TestCase):
         self.assertEqual(joined.loc[0, "dihedral1_mean"], 10)
         self.assertEqual(joined.loc[0, "monomer_dihedral1_mean_final"], 20)
         self.assertNotIn("dihedral1_mean_final", joined.columns)
+
+
+class TestSequenceAndAf3Layout(unittest.TestCase):
+    def _atom_cif(self, directory: Path) -> Path:
+        path = directory / "offset_complex.cif"
+        path.write_text(
+            """data_offset
+#
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.label_atom_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.label_seq_id
+ATOM 1 N MET A 5
+ATOM 2 CA MET A 5
+ATOM 3 N ALA A 8
+ATOM 4 CA ALA A 8
+ATOM 5 N GLY B 10
+ATOM 6 CA GLY B 10
+ATOM 7 N LEU B 12
+ATOM 8 CA LEU B 12
+#
+""",
+            encoding="utf-8",
+        )
+        return path
+
+    def test_partner_sequence_comes_from_atom_site(self):
+        work = Path(tempfile.mkdtemp())
+        try:
+            cif = self._atom_cif(work)
+            chains = {"partner_chains": "A", "binder_chain": "B"}
+            partners = partner_sequences(cif, chains)
+            self.assertEqual(partners, [{"id": "A", "sequence": "MA"}])
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    def test_bond_uses_sequence_index_not_cif_number(self):
+        work = Path(tempfile.mkdtemp())
+        try:
+            cif = self._atom_cif(work)
+            self.assertEqual(sequence_index(cif, "B", 12), 2)
+            template = ROOT / "templates" / "template_PAPdscan.json"
+            job = json.loads(render_af3_job(template, "GL", sequence_index(cif, "B", 12), "site", "B"))
+            self.assertEqual(job["bondedAtomPairs"][0][0], ["B", 2, "CA"])
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    def test_af3_output_layout_needs_no_five_seed1_samples(self):
+        work = Path(tempfile.mkdtemp())
+        try:
+            sample = work / "job_a" / "seed-2_sample-0"
+            sample.mkdir(parents=True)
+            (sample / "job_a_model.cif").write_text("data_x\n", encoding="utf-8")
+            found = list_model_cifs(str(work / "job_a"))
+            self.assertEqual(len(found), 1)
+            folders = find_valid_folders(str(work))
+            self.assertEqual([Path(path).name for path in folders], ["job_a"])
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
 
 
 if __name__ == "__main__":

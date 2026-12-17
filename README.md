@@ -20,7 +20,7 @@ conda activate papd-sites
 
 蛋白界面分析使用 `tict_toolkit/analysis/interfaceResidues_fixed.py`，并需要本机有 PyMOL。近邻 5 Å 分析不需要这个文件。
 
-AlphaFold 3.0.1 不在这个环境里。`scripts/reproduce.sh` 会按 `templates/template_PAPdscan.json` 为每个突变写出一份 JSON，放在 `results/reproduce/af3/`。每个位点至少要有 5 个 `seed-1_sample*`，每个样本一个 `*_model.cif`。复合物和单体各跑一次：
+AlphaFold 3.0.1 不在这个环境里。`scripts/reproduce.sh` 按 `templates/template_PAPdscan.json` 写出两套输入：`results/reproduce/af3/monomer/` 和 `results/reproduce/af3/complex/`。预测输出可以是原来的 `seed-1_sample*/*_model.cif`，也可以是 AlphaFold 3.0.1 自己的 `seed-<seed>_sample-<sample>/<name>_model.cif`。样本数不限，有一个也能算。复合物和单体各跑一次：
 
 ```bash
 python -m tict_toolkit.scoring.unified_analysis_runner --path <复合物目录> --output-dir <复合物输出>
