@@ -21,6 +21,19 @@ from tict_toolkit.utils.pymol_utils import run_pymol_script
 logger = logging.getLogger(__name__)
 
 
+def interface_comparison_chains(partner_chains, other_chains):
+    """Every named partner that is present. Otherwise the first other chain."""
+    present = {str(chain).upper() for chain in other_chains}
+    preferred = []
+    for chain in partner_chains or []:
+        name = str(chain).upper()
+        if name in present and name not in preferred:
+            preferred.append(name)
+    if preferred:
+        return preferred
+    return [str(other_chains[0]).upper()] if other_chains else []
+
+
 def analyze_single_interface(
     cif_file: Path,
     target_chains: List[str],
@@ -100,50 +113,50 @@ if not other_chains:
     print("Error: No other chains found for interface analysis")
     exit(1)
 
-# Prefer the partner chain named by the user. Otherwise use the first other chain.
+# Every named partner chain. If none were named, keep the first other chain.
 partner_chains_list = {partner_chains_python_list}
-preferred = [ch for ch in partner_chains_list if ch in all_chains]
-chain_other = preferred[0] if preferred else other_chains[0]
+comparison_chains = [ch for ch in partner_chains_list if ch in all_chains] or other_chains[:1]
 
-# Analyze each target chain
+# Analyze each target chain against every comparison chain
 all_interface_residues = []
+seen_sites = set()
 sel_name = '{sel_name}'
 
 for target_chain in target_chains_list:
     if target_chain not in all_chains:
         continue
-    
-    try:
-        interface_data = interfaceResidues(complex_obj, f"c. {{target_chain}}", f"c. {{chain_other}}", cutoff={cutoff}, selName=sel_name)
-        
-        stored.interface_residues = {{}}
-        cmd.iterate(f'{{sel_name}} and chain {{target_chain}}',
-                   'stored.interface_residues[resi] = (resn, b)')
-        
-        target_chain_residues = []
-        for resi, (resn, dASA) in stored.interface_residues.items():
-            try:
-                residue_number = int(resi)
-            except (ValueError, TypeError):
-                import re
-                match = re.search(r'\\d+', str(resi))
-                residue_number = int(match.group()) if match else 0
-            
-            target_chain_residues.append({{
-                'chain': target_chain,
-                'residue_number': residue_number,
-                'residue_type': resn,
-                'dASA': abs(dASA)
-            }})
-        
+    for chain_other in comparison_chains:
         try:
-            cmd.delete(sel_name)
-        except:
-            pass
-        
-        all_interface_residues.extend(target_chain_residues)
-    except Exception as e:
-        print(f"Error analyzing chain {{target_chain}}: {{e}}")
+            interface_data = interfaceResidues(complex_obj, f"c. {{target_chain}}", f"c. {{chain_other}}", cutoff={cutoff}, selName=sel_name)
+            
+            stored.interface_residues = {{}}
+            cmd.iterate(f'{{sel_name}} and chain {{target_chain}}',
+                       'stored.interface_residues[resi] = (resn, b)')
+            
+            for resi, (resn, dASA) in stored.interface_residues.items():
+                try:
+                    residue_number = int(resi)
+                except (ValueError, TypeError):
+                    import re
+                    match = re.search(r'\\d+', str(resi))
+                    residue_number = int(match.group()) if match else 0
+                site_key = (target_chain, residue_number)
+                if site_key in seen_sites:
+                    continue
+                seen_sites.add(site_key)
+                all_interface_residues.append({{
+                    'chain': target_chain,
+                    'residue_number': residue_number,
+                    'residue_type': resn,
+                    'dASA': abs(dASA)
+                }})
+            
+            try:
+                cmd.delete(sel_name)
+            except:
+                pass
+        except Exception as e:
+            print(f"Error analyzing chain {{target_chain}} against {{chain_other}}: {{e}}")
 
 # Save results
 with open(r'{temp_output.name}', 'w') as f:
