@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from tict_toolkit.scoring.join_metrics import join_af3_runs
-from tict_toolkit.scoring.select_n import select_top_n
+from tict_toolkit.scoring.weighted_sigmoid import score_frame
 import pandas as pd
 
 
@@ -48,15 +48,14 @@ def main():
     complex_csv = combined_table(args.complex_dir, python)
     monomer_csv = combined_table(args.monomer_dir, python)
     joined = join_af3_runs(pd.read_csv(complex_csv), pd.read_csv(monomer_csv))
-    scored = select_top_n(joined, args.n)
+    scored = score_frame(joined, args.n)
     if "site" not in scored.columns:
         chain = args.binder_chain or "?"
         scored.insert(0, "site", scored["folder_name"].map(lambda name: f"{name}:{chain}"))
     scored["structure_reference"] = scored["folder_name"].map(
         lambda name: f"complex={args.complex_dir.resolve() / name};monomer={args.monomer_dir.resolve() / name}"
     )
-    front = ["site", "rank", "selected", "pareto_layer", "front", "reason", "structure_reference",
-             "SASA", "RMSD", "Dihedral", "folder_name"]
+    front = ["site", "rank", "score", "selected", "reason", "structure_reference", "folder_name"]
     columns = [column for column in front if column in scored.columns]
     columns += [column for column in scored.columns if column not in columns]
     args.output.parent.mkdir(parents=True, exist_ok=True)

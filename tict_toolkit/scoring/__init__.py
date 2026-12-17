@@ -1,10 +1,9 @@
-"""AF3 soft-gate and Pareto selection.
+"""AF3 site scoring.
 
-soft_gate_pareto.py and unified_analysis_runner.py are included unchanged.
+The live score is the equal-weight mean of six sigmoids in weighted_sigmoid.py.
 """
 
 from tict_toolkit.scoring.join_metrics import join_af3_runs
-from tict_toolkit.scoring.select_n import select_top_n
-from tict_toolkit.scoring.soft_gate_pareto import screen_sites
+from tict_toolkit.scoring.weighted_sigmoid import score_frame
 
-__all__ = ["join_af3_runs", "screen_sites", "select_top_n"]
+__all__ = ["join_af3_runs", "score_frame"]
