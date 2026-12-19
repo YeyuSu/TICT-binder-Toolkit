@@ -33,6 +33,162 @@ jobs:
       run: |
         pytest tests/ -v --tb=short -m "not requires_pymol"
 
+  e2e-papd:
+    name: E2E PAPD workflow (PyMOL + AF3 inputs + scoring)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up conda environment (environment.yml)
+      uses: conda-incubator/setup-miniconda@v3
+      with:
+        environment-file: environment.yml
+        activate-environment: papd-sites
+        auto-activate-base: false
+
+    - name: Install package in editable mode and pytest
+      run: |
+        pip install --no-deps -e .
+        pip install pytest
+
+    - name: Run full test suite (including PyMOL tests)
+      run: |
+        pytest tests/ -v --tb=short
+
+    - name: Run end-to-end reproduce.sh on example complex
+      run: |
+        bash scripts/reproduce.sh examples/input/17_100_6m3myellow_model.cif examples/input/chains.yaml
+        test -s results/reproduce/candidates.csv
+        test -s results/reproduce/mutations.csv
+        test -s results/reproduce/papd_covalent.yaml
+        python - << 'PY'
+        import json
+        from pathlib import Path
+        monomer_jobs = sorted(Path("results/reproduce/af3/monomer").glob("*.json"))
+        complex_jobs = sorted(Path("results/reproduce/af3/complex").glob("*.json"))
+        assert len(monomer_jobs) > 0, "No monomer AF3 JSON jobs generated"
+        assert len(complex_jobs) == len(monomer_jobs), "Complex/monomer job count mismatch"
+        sample_c = json.loads(complex_jobs[0].read_text(encoding="utf-8"))
+        sample_m = json.loads(monomer_jobs[0].read_text(encoding="utf-8"))
+        assert "userCCD" in sample_c and "userCCD" in sample_m
+        assert len(sample_c["sequences"]) == 3
+        assert len(sample_m["sequences"]) == 2
+        assert sample_c["bondedAtomPairs"][0][1][2] == "C13"
+        print(f"Verified {len(complex_jobs)} complex and {len(monomer_jobs)} monomer AF3 JSON jobs.")
+        PY
+
+    - name: Verify scoring step on example fixture
+      run: |
+        python scripts/score_sites.py \
+          --complex-csv examples/scoring/complex_combined_analysis_results.csv \
+          --monomer-csv examples/scoring/monomer_combined_analysis_results.csv \
+          --n 2 \
+          --output /tmp/ci_example_sites.csv
+        python - << 'PY'
+        import pandas as pd
+        got = pd.read_csv("/tmp/ci_example_sites.csv")
+        exp = pd.read_csv("examples/scoring/expected_sites.csv")
+        assert list(got["site"]) == list(exp["site"])
+        assert list(got["selected"]) == list(exp["selected"])
+        assert (got["score"] - exp["score"]).abs().max() < 1e-10
+        print("Scoring output matches expected_sites.csv exactly.")
+        PY
+
+  e2e-tict-gnn:
+    name: E2E TICT_GNN (CPU PyTorch)
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        cache: 'pip'
+
+    - name: Install CPU PyTorch and TICT_GNN
+      run: |
+        python -m pip install --upgrade pip
+        pip install torch --index-url https://download.pytorch.org/whl/cpu
+        pip install -e tict_gnn/
+
+    - name: Run prepare_graphs -> train_5fold -> predict_ensemble smoke test
+      run: |
+        python - << 'PY'
+        import csv, json
+        from pathlib import Path
+        import numpy as np
+
+        work = Path("/tmp/tict_gnn_e2e")
+        emb_dir = work / "embeddings"
+        emb_dir.mkdir(parents=True, exist_ok=True)
+        rng = np.random.default_rng(42)
+
+        rows = []
+        for i in range(10):
+            name = f"var_{i:02d}"
+            np.savez(
+                emb_dir / f"{name}_monomer_seed-1_embeddings.npz",
+                single_embeddings=rng.normal(size=(12, 384)).astype(np.float32),
+                pair_embeddings=rng.normal(size=(12, 12, 128)).astype(np.float32),
+            )
+            rows.append({"name": name, "activity": float(rng.normal())})
+
+        train_csv = work / "train.csv"
+        with train_csv.open("w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=["name", "activity"])
+            w.writeheader()
+            w.writerows(rows)
+
+        cfg = {
+            "input_csv": str(train_csv),
+            "embedding_dir": str(emb_dir),
+            "output_pkl": str(work / "graphs.pkl"),
+            "name_column": "name",
+            "activity_column": "activity",
+            "embedding": {
+                "format": "af3_monomer",
+                "filename_template": "{name}_monomer_seed-1_embeddings.npz",
+                "lowercase_name": False,
+            },
+            "graph": {"top_k": 4},
+        }
+        (work / "config.json").write_text(json.dumps(cfg))
+        PY
+
+        python tict_gnn/scripts/prepare_graphs.py --config /tmp/tict_gnn_e2e/config.json
+        python tict_gnn/scripts/train_5fold.py \
+          --graph-pkl /tmp/tict_gnn_e2e/graphs.pkl \
+          --output-dir /tmp/tict_gnn_e2e/outputs \
+          --seed 42 \
+          --n-splits 5 \
+          --max-epochs 2 \
+          --patience 2 \
+          --hidden-dim 32 \
+          --device cpu
+        python tict_gnn/scripts/predict_ensemble.py \
+          --model-dir /tmp/tict_gnn_e2e/outputs \
+          --candidate-csv /tmp/tict_gnn_e2e/train.csv \
+          --embedding-dir /tmp/tict_gnn_e2e/embeddings \
+          --output-csv /tmp/tict_gnn_e2e/predictions.csv \
+          --embedding-format af3_monomer \
+          --filename-template '{name}_monomer_seed-1_embeddings.npz' \
+          --name-column name \
+          --top-k 4 \
+          --n-folds 5 \
+          --hidden-dim 32 \
+          --device cpu
+        test -s /tmp/tict_gnn_e2e/outputs/fold_results.csv
+        test -s /tmp/tict_gnn_e2e/outputs/fold1_best.pth
+        test -s /tmp/tict_gnn_e2e/outputs/fold5_best.pth
+        test -s /tmp/tict_gnn_e2e/predictions.csv
+        head -n 5 /tmp/tict_gnn_e2e/predictions.csv
+
   lint:
     runs-on: ubuntu-latest
     steps:
