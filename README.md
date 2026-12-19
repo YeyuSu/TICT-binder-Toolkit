@@ -37,11 +37,13 @@ python -m tict_toolkit.scoring.unified_analysis_runner --path <单体目录> --o
 bash scripts/reproduce.sh complex.cif chains.yaml
 ```
 
-这条命令用 PyMOL 选点。界面模式会对照 `partner_chains` 里的每一条链。然后把每个位点突变成甘氨酸，并写出两套 AlphaFold 3.0.1 输入：`results/reproduce/af3/monomer/` 只有 Binder 和 PAPDGLY，`results/reproduce/af3/complex/` 再加上这些靶标链的序列。PAPDGLY 的链号优先用 C；如果 Binder 或靶标已经占用 C，就改用下一个空闲字母。键仍然是配体 `C13` 接到甘氨酸 `CA`。仓库里的示例不能做几何选点，所以要带上已经写好的候选表：
+这条命令用 PyMOL 选点。界面模式会对照 `partner_chains` 里的每一条链。然后把每个位点突变成甘氨酸，并写出两套 AlphaFold 3.0.1 输入：`results/reproduce/af3/monomer/` 只有 Binder 和 PAPDGLY，`results/reproduce/af3/complex/` 再加上这些靶标链的序列。PAPDGLY 的链号优先用 C；如果 Binder 或靶标已经占用 C，就改用下一个空闲字母。键仍然是配体 `C13` 接到甘氨酸 `CA`。仓库里的示例带原子坐标，可以直接选点：
 
 ```bash
-bash scripts/reproduce.sh examples/input/example_model_0.cif examples/input/chains.yaml examples/input/candidates.csv
+bash scripts/reproduce.sh examples/input/17_100_6m3myellow_model.cif examples/input/chains.yaml
 ```
+
+示例里链 B 是 Binder，链 A 是靶标。说明见 `examples/input/README.md`。
 
 没有 AlphaFold 3 结果时，命令停在这些输入文件。预测完成后，把两个输出目录交给打分命令。可以传很多位点的上一级目录，也可以传单个任务目录（它的子目录就是 `seed-*_sample-*`）。目录里还没有 `combined_analysis_results.csv` 时，它会先算六个结构指标：
 
@@ -96,4 +98,14 @@ python scripts/score_sites.py --complex-csv complex/combined_analysis_results.cs
 
 ```bash
 pytest tests/test_contract.py tests/test_mutation.py -q
+```
+
+## 引用
+
+论文尚未发表。题目、作者和 DOI 留空，发表后再填。软件引用见 `CITATION.cff`。
+
+```
+title:
+authors:
+doi:
 ```
