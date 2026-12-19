@@ -172,6 +172,8 @@ The ranked table reports `site`, `score`, `rank`, `selected`, `reason`, and `str
 
 ## Active Learning with TICT_GNN
 
+![TICT_GNN architecture](tict_gnn/assets/tict_gnn_architecture.svg)
+
 TICT_GNN takes single and pair embeddings (`.npz`) from Boltz2 or AlphaFold 3 monomer predictions, builds sparse directed graphs (sequence neighbors `i±1, i±2` plus top-8 pair-embedding L2-norm non-local neighbors), trains a 5-fold edge-conditioned attention GNN, and outputs ensemble rankings (`score`, `prediction_std`):
 
 ```bash
@@ -199,10 +201,17 @@ python -m unittest discover -s tests -p "test_*.py" -v
 
 ---
 
+## Contributors
+
+- **Yeyu Su** ([@YeyuSu](https://github.com/YeyuSu)) — PAPD-site selection workflow, AlphaFold 3 scoring pipeline, and repository maintenance.
+- **Wei Xie** ([@twothsnd](https://github.com/twothsnd)) — Author of the `TICT_GNN` active-learning module (originally developed at [twothsnd/BindGraph](https://github.com/twothsnd/BindGraph)).
+
+---
+
 ## Third-Party Attributions & License
 
 - This repository is licensed under the [MIT License](LICENSE).
-- `tict_gnn/` is adapted from [upstream repository](https://github.com/twothsnd/BindGraph) with the author's permission (see [tict_gnn/NOTICE.md](tict_gnn/NOTICE.md)).
+- `tict_gnn/` is contributed by Wei Xie ([@twothsnd](https://github.com/twothsnd)), adapted from the [upstream repository](https://github.com/twothsnd/BindGraph) with the author's permission (see [tict_gnn/NOTICE.md](tict_gnn/NOTICE.md)).
 - `tict_toolkit/analysis/interfaceResidues_fixed.py` is derived from Jason Vertrees's PyMOL `interfaceResidues` script (2009), modified to suffix temporary objects with the process ID for safe parallel execution (see [tict_toolkit/third_party/README.md](tict_toolkit/third_party/README.md)).
 
 ---

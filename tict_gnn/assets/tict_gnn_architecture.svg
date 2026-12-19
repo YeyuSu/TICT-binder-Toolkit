@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 300" width="1120" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">TICT_GNN Architecture</title>
+  <desc id="desc">Sparse pair-embedding graph neural network pipeline: Single embed and Pair embed feed into Sparse graph, then GNN Layer 1, GNN Layer 2, Node vectors, Attention pooling, MLP, and Candidate score.</desc>
+
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .title { font-size: 16px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 11.5px; fill: #64748b; }
+      .label { font-size: 12.5px; font-weight: 600; fill: #0f172a; }
+      .sublabel { font-size: 10px; fill: #475569; }
+      .badge { font-size: 9.5px; font-weight: 600; fill: #3730a3; }
+      .edge-note { font-size: 10px; fill: #475569; }
+      .arrow { stroke: #64748b; stroke-width: 1.75; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#64748b"/>
+    </marker>
+
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+
+    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+
+    <clipPath id="clipSingle"><rect x="28" y="90" width="126" height="60" rx="9"/></clipPath>
+    <clipPath id="clipPair"><rect x="28" y="172" width="126" height="60" rx="9"/></clipPath>
+    <clipPath id="clipGraph"><rect x="190" y="106" width="120" height="110" rx="9"/></clipPath>
+    <clipPath id="clipGnn1"><rect x="350" y="114" width="110" height="94" rx="9"/></clipPath>
+    <clipPath id="clipGnn2"><rect x="488" y="114" width="110" height="94" rx="9"/></clipPath>
+    <clipPath id="clipNodes"><rect x="628" y="118" width="106" height="86" rx="9"/></clipPath>
+    <clipPath id="clipPool"><rect x="760" y="118" width="108" height="86" rx="9"/></clipPath>
+    <clipPath id="clipMlp"><rect x="894" y="118" width="84" height="86" rx="9"/></clipPath>
+    <clipPath id="clipScore"><rect x="1002" y="118" width="90" height="86" rx="9"/></clipPath>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="4" y="4" width="1112" height="292" rx="14" fill="url(#bgGrad)" stroke="#cbd5e1" stroke-width="1.2"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="font title">TICT_GNN — Sparse Pair-Embedding GNN</text>
+  <text x="28" y="52" class="font subtitle">Edge-conditioned attention graph neural network for 5-fold ensemble binder variant ranking (Boltz2 / AF3 monomer embeddings)</text>
+
+  <!-- Stage Group Backdrop: Message Passing -->
+  <rect x="336" y="74" width="276" height="162" rx="10" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="474" y="94" text-anchor="middle" class="font badge">Edge-Conditioned Attention</text>
+
+  <!-- 1a. Single embed -->
+  <g filter="url(#cardShadow)">
+    <rect x="28" y="90" width="126" height="60" rx="9" fill="#ffffff" stroke="#3b82f6" stroke-width="1.6"/>
+    <rect x="28" y="90" width="126" height="6" fill="#3b82f6" clip-path="url(#clipSingle)"/>
+    <text x="91" y="119" text-anchor="middle" class="font label">Single embed</text>
+    <text x="91" y="137" text-anchor="middle" class="font sublabel">(L, 384) → 256</text>
+  </g>
+
+  <!-- 1b. Pair embed -->
+  <g filter="url(#cardShadow)">
+    <rect x="28" y="172" width="126" height="60" rx="9" fill="#ffffff" stroke="#06b6d4" stroke-width="1.6"/>
+    <rect x="28" y="172" width="126" height="6" fill="#06b6d4" clip-path="url(#clipPair)"/>
+    <text x="91" y="201" text-anchor="middle" class="font label">Pair embed</text>
+    <text x="91" y="219" text-anchor="middle" class="font sublabel">(L, L, 128) → 256</text>
+  </g>
+
+  <!-- Arrows: Single & Pair -> Sparse graph -->
+  <path d="M 154 120 C 174 120, 170 150, 188 150" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M 154 202 C 174 202, 170 172, 188 172" class="arrow" marker-end="url(#arrowhead)"/>
+
+  <!-- 2. Sparse graph -->
+  <g filter="url(#cardShadow)">
+    <rect x="190" y="106" width="120" height="110" rx="9" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.6"/>
+    <rect x="190" y="106" width="120" height="6" fill="#0ea5e9" clip-path="url(#clipGraph)"/>
+    <g transform="translate(250,141)">
+      <line x1="-22" y1="-8" x2="0" y2="-16" stroke="#94a3b8" stroke-width="1.2"/>
+      <line x1="-22" y1="-8" x2="-8" y2="12" stroke="#0ea5e9" stroke-width="1.4"/>
+      <line x1="0" y1="-16" x2="22" y2="-4" stroke="#94a3b8" stroke-width="1.2"/>
+      <line x1="-8" y1="12" x2="22" y2="-4" stroke="#0ea5e9" stroke-width="1.4"/>
+      <line x1="0" y1="-16" x2="-8" y2="12" stroke="#cbd5e1" stroke-width="1.2"/>
+      <line x1="-22" y1="-8" x2="22" y2="-4" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="2 2"/>
+      <circle cx="-22" cy="-8" r="4.5" fill="#3b82f6"/>
+      <circle cx="0" cy="-16" r="4.5" fill="#0ea5e9"/>
+      <circle cx="22" cy="-4" r="4.5" fill="#06b6d4"/>
+      <circle cx="-8" cy="12" r="4.5" fill="#6366f1"/>
+    </g>
+    <text x="250" y="178" text-anchor="middle" class="font label">Sparse graph</text>
+    <text x="250" y="194" text-anchor="middle" class="font sublabel">i±1, i±2 + top-8</text>
+    <text x="250" y="207" text-anchor="middle" class="font sublabel">pair L2 neighbors</text>
+  </g>
+
+  <!-- Arrow: Sparse graph -> GNN Layer 1 -->
+  <path d="M 310 161 L 348 161" class="arrow" marker-end="url(#arrowhead)"/>
+
+  <!-- 3. GNN Layer 1 -->
+  <g filter="url(#cardShadow)">
+    <rect x="350" y="114" width="110" height="94" rx="9" fill="#ffffff" stroke="#6366f1" stroke-width="1.6"/>
+    <rect x="350" y="114" width="110" height="6" fill="#6366f1" clip-path="url(#clipGnn1)"/>
+    <text x="405" y="149" text-anchor="middle" class="font label">GNN</text>
+    <text x="405" y="166" text-anchor="middle" class="font label">Layer 1</text>
+    <text x="405" y="185" text-anchor="middle" class="font sublabel">dim = 256</text>
+    <text x="405" y="198" text-anchor="middle" class="font sublabel">LN + ReLU</text>
+  </g>
+
+  <!-- Arrow: GNN Layer 1 -> GNN Layer 2 -->
+  <path d="M 460 161 L 486 161" class="arrow" marker-end="url(#arrowhead)"/>
+
+  <!-- 4. GNN Layer 2 -->
+  <g filter="url(#cardShadow)">
+    <rect x="488" y="114" width="110" height="94" rx="9" fill="#ffffff" stroke="#6366f1" stroke-width="1.6"/>
+    <rect x="488" y="114" width="110" height="6" fill="#6366f1" clip-path="url(#clipGnn2)"/>
+    <text x="543" y="149" text-anchor="middle" class="font label">GNN</text>
+    <text x="543" y="166" text-anchor="middle" class="font label">Layer 2</text>
+    <text x="543" y="185" text-anchor="middle" class="font sublabel">dim = 256</text>
+    <text x="543" y="198" text-anchor="middle" class="font sublabel">LN + ReLU</text>
+  </g>
+
+  <!-- Arrow: GNN Layer 2 -> Node vectors -->
+  <path d="M 598 161 L 626 161" class="arrow" marker-end="url(#arrowhead)"/>
+
+  <!-- 5. Node vectors -->
+  <g filter="url(#cardShadow)">
+    <rect x="628" y="118" width="106" height="86" rx="9" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.6"/>
+    <rect x="628" y="118" width="106" height="6" fill="#8b5cf6" clip-path="url(#clipNodes)"/>
+    <g transform="translate(655,137)">
+      <rect x="0" y="0" width="9" height="22" rx="2" fill="#ddd6fe" stroke="#8b5cf6" stroke-width="0.9"/>
+      <rect x="14" y="0" width="9" height="22" rx="2" fill="#c4b5fd" stroke="#8b5cf6" stroke-width="0.9"/>
+      <rect x="28" y="0" width="9" height="22" rx="2" fill="#a78bfa" stroke="#7c3aed" stroke-width="0.9"/>
+      <rect x="42" y="0" width="9" height="22" rx="2" fill="#8b5cf6" stroke="#6d28d9" stroke-width="0.9"/>
+    </g>
+    <text x="681" y="177" text-anchor="middle" class="font label">Node vectors</text>
+    <text x="681" y="193" text-anchor="middle" class="font sublabel">(L, 256)</text>
+  </g>
+
+  <!-- Arrow: Node vectors -> Attention pooling -->
+  <path d="M 734 161 L 758 161" class="arrow" marker-end="url(#arrowhead)"/>
+
+  <!-- 6. Attention pooling -->
+  <g filter="url(#cardShadow)">
+    <rect x="760" y="118" width="108" height="86" rx="9" fill="#ffffff" stroke="#a855f7" stroke-width="1.6"/>
+    <rect x="760" y="118" width="108" height="6" fill="#a855f7" clip-path="url(#clipPool)"/>
+    <text x="814" y="150" text-anchor="middle" class="font label">Attention</text>
+    <text x="814" y="167" text-anchor="middle" class="font label">pooling</text>
+    <text x="814" y="187" text-anchor="middle" class="font sublabel">256 → 64 → 1</text>
+  </g>
+
+  <!-- Arrow: Attention pooling -> MLP -->
+  <path d="M 868 161 L 892 161" class="arrow" marker-end="url(#arrowhead)"/>
+
+  <!-- 7. MLP -->
+  <g filter="url(#cardShadow)">
+    <rect x="894" y="118" width="84" height="86" rx="9" fill="#ffffff" stroke="#ec4899" stroke-width="1.6"/>
+    <rect x="894" y="118" width="84" height="6" fill="#ec4899" clip-path="url(#clipMlp)"/>
+    <text x="936" y="154" text-anchor="middle" class="font label">MLP</text>
+    <text x="936" y="173" text-anchor="middle" class="font sublabel">256 → 128</text>
+    <text x="936" y="187" text-anchor="middle" class="font sublabel">→ 64 → 1</text>
+  </g>
+
+  <!-- Arrow: MLP -> Candidate score -->
+  <path d="M 978 161 L 1000 161" class="arrow" marker-end="url(#arrowhead)"/>
+
+  <!-- 8. Candidate score -->
+  <g filter="url(#cardShadow)">
+    <rect x="1002" y="118" width="90" height="86" rx="9" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <rect x="1002" y="118" width="90" height="6" fill="#10b981" clip-path="url(#clipScore)"/>
+    <text x="1047" y="149" text-anchor="middle" class="font label" fill="#065f46">Candidate</text>
+    <text x="1047" y="166" text-anchor="middle" class="font label" fill="#065f46">score</text>
+    <text x="1047" y="186" text-anchor="middle" class="font sublabel" fill="#047857">5-fold mean</text>
+  </g>
+
+  <!-- Footer Formula Bar -->
+  <rect x="28" y="252" width="1064" height="30" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="560" y="271" text-anchor="middle" class="font edge-note">Message passing: h_i' = W_self h_i + Σ α_ij W_msg [h_j ‖ e_ij]   ·   Training: 5-fold CV, AdamW (lr = 1e-4, wd = 1e-3), MSE loss, selected by Spearman ρ</text>
+</svg>

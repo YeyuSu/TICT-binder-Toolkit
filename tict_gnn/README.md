@@ -2,6 +2,8 @@
 
 # TICT_GNN
 
+![TICT_GNN architecture](assets/tict_gnn_architecture.svg)
+
 TICT_GNN is a sparse pair-embedding graph neural network for protein binder
 screening. It is designed as the model-training and candidate-ranking module in
 an AI-guided binder engineering workflow.
@@ -138,6 +140,6 @@ python scripts/predict_ensemble.py \
 
 ## Provenance and License
 
-TICT_GNN was originally developed at [twothsnd/BindGraph](https://github.com/twothsnd/BindGraph) and merged into `TICT-binder-Toolkit` with the author's permission as the active-learning module. It is distributed under the repository's [MIT License](../LICENSE). See [NOTICE.md](NOTICE.md) for attribution details.
+TICT_GNN was originally developed by **Wei Xie** ([@twothsnd](https://github.com/twothsnd)) at [twothsnd/BindGraph](https://github.com/twothsnd/BindGraph) and merged into `TICT-binder-Toolkit` with the author's permission as the active-learning module. It is distributed under the repository's [MIT License](../LICENSE). See [NOTICE.md](NOTICE.md) for attribution details.
 
 For the main PAPD-site design and AlphaFold 3 scoring toolkit, see the [root README](../README.md).

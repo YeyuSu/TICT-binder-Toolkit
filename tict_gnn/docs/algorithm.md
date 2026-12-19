@@ -2,6 +2,8 @@
 
 ## Summary
 
+![TICT_GNN architecture](../assets/tict_gnn_architecture.svg)
+
 TICT_GNN is a sparse pair-embedding graph neural network for ranking protein
 binder variants:
 

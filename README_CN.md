@@ -162,6 +162,8 @@ python scripts/score_sites.py --complex-csv complex/combined_analysis_results.cs
 
 ## TICT_GNN 主动学习模块
 
+![TICT_GNN architecture](tict_gnn/assets/tict_gnn_architecture.svg)
+
 ```bash
 cd tict_gnn
 python scripts/prepare_graphs.py --config configs/my_target.yaml
@@ -181,10 +183,17 @@ pytest tests/ -v -m "not requires_pymol"
 
 ---
 
+## 贡献者
+
+- **Yeyu Su**（[@YeyuSu](https://github.com/YeyuSu)）— PAPD 位点筛选流程、AlphaFold 3 打分流水线与仓库维护。
+- **Wei Xie**（[@twothsnd](https://github.com/twothsnd)）— `TICT_GNN` 主动学习模块作者（原仓库：[twothsnd/BindGraph](https://github.com/twothsnd/BindGraph)）。
+
+---
+
 ## 致谢与协议
 
 - 本仓库使用 [MIT 许可证](LICENSE)。
-- `tict_gnn/` 经原作者同意自[上游仓库](https://github.com/twothsnd/BindGraph) 合并而来（见 [tict_gnn/NOTICE.md](tict_gnn/NOTICE.md)）。
+- `tict_gnn/` 由合作者 Wei Xie（[@twothsnd](https://github.com/twothsnd)）贡献，经本人同意自[上游仓库](https://github.com/twothsnd/BindGraph)合并而来（见 [tict_gnn/NOTICE.md](tict_gnn/NOTICE.md)）。
 - `tict_toolkit/analysis/interfaceResidues_fixed.py` 源于 Jason Vertrees（2009）的 PyMOL 脚本，已为并行运行添加进程号后缀（见 [tict_toolkit/third_party/README.md](tict_toolkit/third_party/README.md)）。
 
 ---
