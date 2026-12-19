@@ -23,6 +23,7 @@ from tict_toolkit.pipeline import (
     render_covalent_template,
     sequence_index,
 )
+from tict_toolkit.utils.cif_parser import parse_cif_sequence
 from tict_toolkit.scoring.unified_analysis_runner import find_valid_folders, list_model_cifs
 from tict_toolkit.scoring.join_metrics import join_af3_runs
 from tict_toolkit.scoring.weighted_sigmoid import WEIGHTS, score_frame
@@ -94,7 +95,7 @@ class TestUserEntry(unittest.TestCase):
         work = Path(tempfile.mkdtemp())
         try:
             result = __import__("subprocess").run(
-                [sys.executable, str(script), str(EXAMPLE / "example_model_0.cif"),
+                [sys.executable, str(script), str(EXAMPLE / "17_100_6m3myellow_model.cif"),
                  str(EXAMPLE / "chains.yaml"), "--output-dir", str(work)],
                 capture_output=True, text=True, cwd=ROOT,
                 env={**__import__("os").environ, "PATH": "/usr/bin:/bin"},
@@ -112,13 +113,37 @@ class TestStructureId(unittest.TestCase):
 
 
 class TestProposeExample(unittest.TestCase):
+    def test_example_cif_has_coordinates_and_chain_roles(self):
+        cif = EXAMPLE / "17_100_6m3myellow_model.cif"
+        text = cif.read_text(encoding="utf-8")
+        self.assertIn("\nATOM ", text)
+        chains = load_chains(EXAMPLE / "chains.yaml")
+        binder = parse_cif_sequence(cif, chains["binder_chain"])
+        partner = parse_cif_sequence(cif, chains["partner_chains"])
+        self.assertEqual(len(binder["sequence"]), 100)
+        self.assertEqual(len(partner["sequence"]), 138)
+        self.assertEqual(partner_sequences(cif, chains), [{"id": "A", "sequence": partner["sequence"]}])
+        citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        self.assertIn('title: ""', citation)
+        self.assertIn('doi: ""', citation)
+        self.assertIn('family-names: ""', citation)
+
     def test_example_mutation_and_yaml_share_the_site(self):
         work = Path(tempfile.mkdtemp())
         try:
             chains = load_chains(EXAMPLE / "chains.yaml")
+            self.assertEqual(chains["structure_id"], "17_100_6m3myellow_model")
+            self.assertEqual(chains["binder_chain"], "B")
+            self.assertEqual(chains["partner_chains"], "A")
+            candidates = work / "candidates.csv"
+            candidates.write_text(
+                "binder_id,chain,residue_number,residue_type,dASA\n"
+                "17_100_6m3myellow_model,B,11,TRP,2.4\n",
+                encoding="utf-8",
+            )
             mutations_csv = work / "mutations.csv"
             mutations, failed = generate_mutations(
-                input_csv=EXAMPLE / "candidates.csv",
+                input_csv=candidates,
                 cif_dir=EXAMPLE,
                 output_csv=mutations_csv,
                 max_workers=1,
@@ -126,8 +151,8 @@ class TestProposeExample(unittest.TestCase):
             self.assertEqual(failed, {})
             self.assertEqual(len(mutations), 1)
             site = mutations[0]["site"]
-            self.assertEqual(site, "example_model_0:B:10:LEU>G")
-            self.assertEqual(mutations[0]["mutated_sequence"][9], "G")
+            self.assertEqual(site, "17_100_6m3myellow_model:B:11:TRP>G")
+            self.assertEqual(mutations[0]["mutated_sequence"][10], "G")
 
             template = work / "template.yaml"
             template.write_text(
@@ -146,9 +171,9 @@ class TestProposeExample(unittest.TestCase):
             self.assertEqual(errors, 0, error_list)
             self.assertEqual(success, 1)
             yaml_text = next((work / "yaml").glob("*.yaml")).read_text(encoding="utf-8")
-            self.assertIn("example_model_0", mutations[0]["mutation_id"])
+            self.assertIn("17_100_6m3myellow_model", mutations[0]["mutation_id"])
             self.assertIn(mutations[0]["mutated_sequence"], yaml_text)
-            self.assertIn("[B, 10, CA]", yaml_text)
+            self.assertIn("[B, 11, CA]", yaml_text)
             self.assertIn("ccd: PAPDL", yaml_text)
         finally:
             shutil.rmtree(work, ignore_errors=True)
