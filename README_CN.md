@@ -7,6 +7,8 @@
 
 用于 **PAPD 非天然氨基酸（UAA）位点筛选**、**AlphaFold 3 结构打分** 以及 **TICT_GNN 主动学习筛选** 的模块化工具包。
 
+![TICT-binder-Toolkit overview](assets/overview.png)
+
 ---
 
 ## 概述
@@ -28,6 +30,7 @@
 
 ```text
 TICT-binder-Toolkit/
+├── assets/                    # 仓库整体示意图
 ├── tict_toolkit/              # PAPD 位点筛选、突变、模板与打分核心包
 ├── scripts/                   # PAPD 位点工作流命令行入口
 ├── templates/                 # AlphaFold 3 (template_PAPdscan.json) 与 Boltz2 (papd_covalent.yaml) 模板

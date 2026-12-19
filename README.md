@@ -7,6 +7,8 @@
 
 A modular toolkit for **PAPD non-canonical amino acid (UAA) site selection**, **AlphaFold 3 structural scoring**, and **TICT_GNN active-learning binder screening**.
 
+![TICT-binder-Toolkit overview](assets/overview.png)
+
 ---
 
 ## Overview
@@ -28,6 +30,7 @@ Given a binder–target complex, this repository provides two complementary work
 
 ```text
 TICT-binder-Toolkit/
+├── assets/                # Repository overview schematic
 ├── tict_toolkit/          # Core PAPD-site selection, mutation, template, and scoring package
 ├── scripts/               # CLI entry points for the PAPD-site workflow
 ├── templates/             # AlphaFold 3 (template_PAPdscan.json) and Boltz2 (papd_covalent.yaml) templates
