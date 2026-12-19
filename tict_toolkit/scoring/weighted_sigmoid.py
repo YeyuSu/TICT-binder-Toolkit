@@ -1,8 +1,8 @@
-"""Site score from six_rules.py.
+"""Equal-weight sigmoid scoring across six structural metrics.
 
-Each metric is a sigmoid of its signed margin. The site score is the mean of
-those six sigmoids. That mean is an equal-weight average: each weight is 1/6.
-Width 0.2 is the value that script stores as the soft score.
+Each metric is mapped through a sigmoid of its signed margin relative to its
+threshold (width = 0.2). The site score is the equal-weight mean (1/6 each) of
+the six sigmoid scores.
 """
 
 import numpy as np

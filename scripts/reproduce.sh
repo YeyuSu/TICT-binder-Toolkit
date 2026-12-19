@@ -13,7 +13,7 @@ fi
 
 if [[ $# -lt 2 ]]; then
   echo "usage: bash scripts/reproduce.sh complex.cif chains.yaml [candidates.csv]" >&2
-  echo "没有候选表时，会用 PyMOL 按 chains.yaml 选点。" >&2
+  echo "If candidates.csv is omitted, sites are selected with PyMOL using chains.yaml." >&2
   exit 2
 fi
 
@@ -46,8 +46,8 @@ if [[ -n "${PAPD_AF3_COMPLEX_CSV:-}" && -n "${PAPD_AF3_MONOMER_CSV:-}" ]]; then
     --n "${PAPD_N:-20}" \
     --output "${OUT}/sites.csv"
 else
-  echo "下一步：用 AlphaFold 3.0.1 预测 ${OUT}/af3/complex 和 ${OUT}/af3/monomer。"
-  echo "每个位点目录使用 AlphaFold 3.0.1 的 seed-<seed>_sample-<sample>/<name>_model.cif。"
-  echo "预测完成后："
-  echo "  $PY scripts/score_predictions.py --complex-dir <复合物输出> --monomer-dir <单体输出> --n 20 --output sites.csv"
+  echo "Next: run AlphaFold 3.0.1 on ${OUT}/af3/complex and ${OUT}/af3/monomer."
+  echo "Each site directory should contain seed-<seed>_sample-<sample>/<name>_model.cif."
+  echo "After prediction, score the sites with:"
+  echo "  $PY scripts/score_predictions.py --complex-dir <complex_out> --monomer-dir <monomer_out> --n 20 --output sites.csv"
 fi

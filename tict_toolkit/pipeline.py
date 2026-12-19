@@ -59,7 +59,7 @@ def ligand_chain_id(occupied) -> str:
     for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
         if letter not in used:
             return letter
-    raise ValueError("没有空闲的单字母链号可以给 PAPD 配体")
+    raise ValueError("No free single-letter chain ID available for the PAPD ligand")
 
 
 def _protein_entry(chain_id: str, sequence: str) -> dict:
@@ -121,7 +121,8 @@ def sequence_index(cif_file: Path, chain_id: str, residue_number: int) -> int:
     info = parse_cif_sequence(Path(cif_file), chain_id.upper())
     if not info or residue_number not in info["residue_numbers"]:
         raise ValueError(
-            f"链 {chain_id} 的序列里没有残基号 {residue_number}，无法写成 AlphaFold 3 的序列位置。"
+            f"Residue {residue_number} was not found in chain {chain_id}; "
+            "cannot map to a 1-based AlphaFold 3 sequence index."
         )
     return info["residue_numbers"].index(residue_number) + 1
 
@@ -150,8 +151,8 @@ def select_sites(cif_file: Path, chains: dict) -> list:
     """Select PAPD sites on one complex. Requires PyMOL for the geometry."""
     if not pymol_on_path():
         raise RuntimeError(
-            "没有找到 PyMOL。界面和 5 Å 选点都要调用 pymol。"
-            "装好后重试，或传入已经写好的候选 CSV。"
+            "PyMOL was not found on PATH. Both interface and proximity site selection require pymol. "
+            "Install PyMOL and retry, or pass a precomputed candidates CSV."
         )
     binder = chains["binder_chain"].upper()
     partners = [chain.upper() for chain in partner_chain_list(chains)]
@@ -177,9 +178,9 @@ def select_sites(cif_file: Path, chains: dict) -> list:
                     chosen[key] = row
         rows = list(chosen.values())
     else:
-        raise ValueError(f"site_rule 只能是 interface 或 proximity，收到 {rule}")
+        raise ValueError(f"site_rule must be 'interface' or 'proximity', got {rule!r}")
     if not rows:
-        raise RuntimeError(f"在 {cif_file.name} 上没有选出位点。检查链名和 cutoff。")
+        raise RuntimeError(f"No sites selected from {cif_file.name}. Check chain IDs and cutoff.")
     return rows
 
 

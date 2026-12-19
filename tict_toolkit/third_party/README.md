@@ -1,9 +1,15 @@
 # interfaceResidues_fixed
 
-作者提供的界面脚本在 `tict_toolkit/analysis/interfaceResidues_fixed.py`。
+The interface-residue script is located at `tict_toolkit/analysis/interfaceResidues_fixed.py`.
 
-PyMOL 子进程从 `tict_toolkit/analysis/` 导入它。函数是 `interfaceResidues(complex, "c. <binder链>", "c. <另一条链>", cutoff=1.0, selName=...)`。dASA 写在 selection 的 b-factor 里，默认阈值 1.0。
+It is imported by the PyMOL subprocess from `tict_toolkit/analysis/` and called as:
 
-原作者是 Jason Vertrees（2009）。当前这份给临时对象加了进程号，避免并行时选择名冲突。不要换成另一份未核对的 interfaceResidues。
+```python
+interfaceResidues(complex, "c. <binder_chain>", "c. <partner_chain>", cutoff=1.0, selName=...)
+```
 
-近邻 5 Å 分析不依赖这个文件。
+Per-residue `dASA` values are written to the selection's B-factor field (default cutoff: `1.0`).
+
+**Attribution:** Originally authored by Jason Vertrees (2009, PyMOL Wiki). The copy bundled here appends the process ID to temporary PyMOL object/selection names to prevent collisions during parallel execution.
+
+The 5 Å proximity analysis (`proximity_residues.py`) does not depend on this file.

@@ -29,7 +29,7 @@ def combined_table(prediction_dir: Path, python: str) -> Path:
     )
     if completed.returncode != 0 or not table.is_file():
         raise SystemExit(
-            f"没有得到 {table}。每个位点目录里需要 seed-<seed>_sample-<sample> 下的模型 CIF。"
+            f"Failed to generate {table}. Each site directory must contain model CIFs under seed-<seed>_sample-<sample>."
         )
     return table
 

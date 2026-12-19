@@ -1,51 +1,121 @@
-# PAPD 位点
+# TICT-binder-Toolkit
 
-别人给出 Binder–靶标复合物后，这个仓库做两件事：
+**English** | [中文](README_CN.md)
 
-1. 在 Binder 上列出可引入 PAPD 的位点：界面残基（dASA > 1.0），或距离配体/靶标链 5 Å 以内的残基。每个位点单独突变成甘氨酸。
-2. 对每个位点分别预测 AlphaFold 3 复合物和单体后，用六个指标的 sigmoid 加权平均排序，取得分最高的位点。
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 
-论文用的预测程序是 AlphaFold 3.0.1。每个位点的输入是 `templates/template_PAPdscan.json`：配体由其中的 `userCCD` 定义为 `PAPDGLY`，`C13` 接到该甘氨酸的 `CA`。说明见 `data/LIGAND.md`。
+A modular toolkit for **PAPD non-canonical amino acid (UAA) site selection**, **AlphaFold 3 structural scoring**, and **TICT_GNN active-learning binder screening**.
 
-`data/PAPDL.pkl` 和 `templates/papd_covalent.yaml` 是 Boltz2 用的，PAPD scan 不依赖它们。Boltz 亲和力不参与挑选。
+---
 
-## 安装
+## Overview
+
+Given a binder–target complex, this repository provides two complementary workflows:
+
+1. **PAPD-site selection & AlphaFold 3 scoring (`tict_toolkit/`, `scripts/`)**
+   - Identify candidate incorporation sites on the binder chain using either protein–protein interface burial (`dASA > 1.0`) or spatial proximity (`5 Å` cutoff to target/ligand chains).
+   - Mutate each candidate site to glycine and generate paired AlphaFold 3.0.1 job inputs (`complex` and `monomer`) containing the covalent `PAPDGLY` ligand (`C13` bonded to `CA`).
+   - Score and rank predicted structures using the equal-weight mean of six sigmoid-transformed structural metrics comparing monomer vs. complex states.
+2. **Active-learning binder screening (`tict_gnn/`)**
+   - Train a 5-fold edge-conditioned attention GNN (`TICT_GNN`) on sparse top-*k* graphs built from Boltz2 or AlphaFold 3 single and pair embeddings.
+   - Rank candidate variants with the 5-fold ensemble mean and prediction standard deviation.
+   - See [tict_gnn/README.md](tict_gnn/README.md) and [tict_gnn/docs/algorithm.md](tict_gnn/docs/algorithm.md) for full details.
+
+---
+
+## Repository Structure
+
+```text
+TICT-binder-Toolkit/
+├── tict_toolkit/          # Core PAPD-site selection, mutation, template, and scoring package
+├── scripts/               # CLI entry points for the PAPD-site workflow
+├── templates/             # AlphaFold 3 (template_PAPdscan.json) and Boltz2 (papd_covalent.yaml) templates
+├── data/                  # Ligand documentation (LIGAND.md) and optional Boltz2 ligand pickle (PAPDL.pkl)
+├── examples/
+│   ├── input/             # Example binder–target complex (PDB 6M3M NTD + designed binder)
+│   └── scoring/           # Minimal synthetic AF3 metrics tables and expected ranked output
+├── tict_gnn/             # Integrated TICT_GNN active-learning module (MIT; active-learning module; see tict_gnn/NOTICE.md)
+├── tests/                 # Unit and contract test suite
+├── environment.yml        # Pinned conda environment for the PAPD-site workflow (PyMOL + RDKit)
+├── environment.tict_gnn.yml  # Separate conda environment for TICT_GNN (PyTorch)
+├── pyproject.toml         # PEP 621 package metadata
+├── CITATION.cff           # Software citation metadata (to be completed upon preprint posting)
+└── LICENSE                # MIT License
+```
+
+> Legacy v1 scripts and historical development notes have been removed from the default branch. They remain accessible in Git history at tags `v1.0.0` and `v2.0.0`.
+
+---
+
+## Installation
+
+### 1. PAPD-site Workflow (CPU + PyMOL)
+
+The pinned conda environment installs Python 3.11, NumPy, Pandas, Biopython, SciPy, PyMOL, and RDKit:
 
 ```bash
 bash install_papd.sh
 conda activate papd-sites
+pip install -e .
 ```
 
-`environment.yml` 锁定 Python、NumPy、Pandas、Biopython、SciPy、PyMOL 和 RDKit。没有 conda 时，`pip install -r requirements.txt` 只装 Python 包，装不上 PyMOL 和 RDKit。
-
-蛋白界面分析使用 `tict_toolkit/analysis/interfaceResidues_fixed.py`，并需要本机有 PyMOL。近邻 5 Å 分析不需要这个文件。
-
-AlphaFold 3.0.1 不在这个环境里。`scripts/reproduce.sh` 按 `templates/template_PAPdscan.json` 写出两套输入：`results/reproduce/af3/monomer/` 和 `results/reproduce/af3/complex/`。预测输出可以是原来的 `seed-1_sample*/*_model.cif`，也可以是 AlphaFold 3.0.1 自己的 `seed-<seed>_sample-<sample>/<name>_model.cif`。样本数不限，有一个也能算。复合物和单体各跑一次：
+If you only need the Python scoring/parsing utilities (without PyMOL-based geometric site selection):
 
 ```bash
-python -m tict_toolkit.scoring.unified_analysis_runner --path <复合物目录> --output-dir <复合物输出>
-python -m tict_toolkit.scoring.unified_analysis_runner --path <单体目录> --output-dir <单体输出>
+pip install -r requirements.txt
+pip install -e .
 ```
 
-两次都写出 `combined_analysis_results.csv`。脚本本身不分单体或复合物。
+> **Note:** AlphaFold 3.0.1 is **not** bundled in this environment. You run AF3 externally on the generated JSON inputs and pass the resulting output directories back to the scoring script.
 
-## 一条命令
+### 2. TICT_GNN Active-Learning Module (Optional, PyTorch / GPU)
 
-准备自己的复合物 `complex.cif` 和链角色文件。`binder_chain` 是要引入 PAPD 的链，`partner_chains` 是靶标链。`site_rule` 用 `interface`（蛋白界面，dASA）或 `proximity`（5 Å）。文件名去掉 `.cif` 就是结构 id。
+To keep PyTorch/CUDA dependencies separate from the CPU-only PAPD-site workflow, install `tict_gnn/` in its own environment:
 
 ```bash
-bash scripts/reproduce.sh complex.cif chains.yaml
+conda env create -f environment.tict_gnn.yml
+conda activate tict_gnn
+pip install -e tict_gnn/
 ```
 
-这条命令用 PyMOL 选点。界面模式会对照 `partner_chains` 里的每一条链。然后把每个位点突变成甘氨酸，并写出两套 AlphaFold 3.0.1 输入：`results/reproduce/af3/monomer/` 只有 Binder 和 PAPDGLY，`results/reproduce/af3/complex/` 再加上这些靶标链的序列。PAPDGLY 的链号优先用 C；如果 Binder 或靶标已经占用 C，就改用下一个空闲字母。键仍然是配体 `C13` 接到甘氨酸 `CA`。仓库里的示例带原子坐标，可以直接选点：
+For GPU training, install the PyTorch build matching your CUDA runtime. See [tict_gnn/README.md](tict_gnn/README.md) for usage instructions.
+
+---
+
+## Quick Start: PAPD-site Workflow
+
+### One-command pipeline
+
+Prepare your complex CIF and a flat `key: value` chain-role file (see [examples/input/chains.yaml](examples/input/chains.yaml)):
+
+- `structure_id`: structure identifier (matches the CIF filename stem).
+- `binder_chain`: single-letter chain ID where PAPD will be introduced.
+- `partner_chains`: target chain ID(s), space- or comma-separated.
+- `mode`: `protein`.
+- `site_rule`: `interface` (protein interface `dASA`) or `proximity` (distance cutoff in Å).
+- `cutoff`: threshold value (`1.0` for `interface`, `5.0` for `proximity`).
+
+> **Note:** `chains.yaml` is parsed by a lightweight flat `key: value` parser (see `tict_toolkit/pipeline.py:load_chains`). Avoid YAML list brackets (`[A, B]`) or multi-line blocks.
+
+Run on the bundled example complex (chain `B` = binder, chain `A` = SARS-CoV-2 N-protein NTD, PDB `6M3M`):
 
 ```bash
 bash scripts/reproduce.sh examples/input/17_100_6m3myellow_model.cif examples/input/chains.yaml
 ```
 
-示例里链 B 是 Binder，链 A 是靶标。说明见 `examples/input/README.md`。
+This writes:
+- `results/reproduce/candidates.csv` — selected candidate sites
+- `results/reproduce/mutations.csv` — glycine-mutated sequences
+- `results/reproduce/papd_covalent.yaml` — rendered Boltz2 covalent template
+- `results/reproduce/af3/monomer/` — AlphaFold 3.0.1 monomer inputs (binder + `PAPDGLY`)
+- `results/reproduce/af3/complex/` — AlphaFold 3.0.1 complex inputs (target chains + binder + `PAPDGLY`)
 
-没有 AlphaFold 3 结果时，命令停在这些输入文件。预测完成后，把两个输出目录交给打分命令。可以传很多位点的上一级目录，也可以传单个任务目录（它的子目录就是 `seed-*_sample-*`）。目录里还没有 `combined_analysis_results.csv` 时，它会先算六个结构指标：
+The `PAPDGLY` ligand is assigned chain `C` by default, or the first unused letter `A–Z` if `C` is occupied. The covalent bond always connects ligand atom `C13` to glycine `CA` using the 1-based sequence index. See [data/LIGAND.md](data/LIGAND.md) for ligand details.
+
+### Scoring AlphaFold 3.0.1 outputs
+
+After running AlphaFold 3.0.1, each site directory should contain `seed-<seed>_sample-<sample>/<name>_model.cif` (or legacy `seed-1_sample*/*_model.cif`; any number of samples is supported). Score complex and monomer outputs in one command:
 
 ```bash
 python scripts/score_predictions.py \
@@ -55,57 +125,94 @@ python scripts/score_predictions.py \
   --output sites.csv
 ```
 
-`--n 20` 取得分最高的 20 个。分数是六个 sigmoid 的平均，每一项权重都是 1/6。
+If `combined_analysis_results.csv` is not yet present in either directory, `score_predictions.py` automatically invokes `tict_toolkit.scoring.unified_analysis_runner` first.
 
-链角色写在 `chains.yaml` 的 `binder_chain`，不要依赖默认的链 B。
+You can test the scoring step immediately without running AF3 using the synthetic fixture in [examples/scoring/](examples/scoring/README.md):
 
-## 分数
+```bash
+python scripts/score_sites.py \
+  --complex-csv examples/scoring/complex_combined_analysis_results.csv \
+  --monomer-csv examples/scoring/monomer_combined_analysis_results.csv \
+  --n 2 \
+  --output /tmp/example_sites.csv
+```
 
-六列的顺序、方向和阈值如下。`s_i = sigmoid(方向 × (x/T - 1) / 0.2)`，位点分数是这六个 `s_i` 的平均。
-
-| 列 | 来源 | 方向 | 阈值 T | 权重 |
-| --- | --- | --- | --- | --- |
-| `monomer_avg_rmsd` | 单体 RMSD | 越大越好 | 2 | 1/6 |
-| `avg_rmsd` | 复合物 RMSD | 越小越好 | 1 | 1/6 |
-| `monomer_avg_sasa` | 单体 SASA | 越大越好 | 100 | 1/6 |
-| `avg_sasa` | 复合物 SASA | 越小越好 | 50 | 1/6 |
-| `monomer_dihedral1_mean_final` | 单体二面角 | 越大越好 | 30 | 1/6 |
-| `dihedral1_mean` | 复合物 `dihedral1_mean_final` | 越小越好 | 15 | 1/6 |
-
-输出表给出 `site`、`score`、`rank`、`reason` 和 `structure_reference`。别人用自己的复合物走同一条流程。
-
-## 分步命令
+### Step-by-step commands
 
 ```bash
 python scripts/analyze_residues.py --type interface --input-dir structures --chains B --output candidates.csv
 python scripts/analyze_residues.py --type proximity --input-dir structures --query-chain B --target-chain A --cutoff 5 --output candidates.csv
 python scripts/generate_mutations.py --input-csv candidates.csv --cif-dir structures --output mutations.csv
-python scripts/generate_yaml.py --input-csv mutations.csv --template results/papd_covalent.yaml --target-chain B --residue-chain B --output-dir yaml
+python scripts/generate_yaml.py --input-csv mutations.csv --template results/reproduce/papd_covalent.yaml --target-chain B --residue-chain B --output-dir yaml
 python scripts/score_sites.py --complex-csv complex/combined_analysis_results.csv --monomer-csv monomer/combined_analysis_results.csv --n 20 --output sites.csv
 ```
 
-结构 id 使用 CIF 文件名的 stem，不再删掉 `_model`。
+---
 
-## 目录
+## Scoring Method
 
-- `tict_toolkit/`：现行代码。位点分数在 `scoring/weighted_sigmoid.py`。`scoring/unified_analysis_runner.py` 计算六个结构指标。
-- `scripts/`：命令行入口。
-- `templates/papd_covalent.yaml`：通用共价模板。旧的 MTX / SHP2 模板在 `archive/legacy/templates/`。
-- `archive/legacy/`：带日期的旧脚本，不再作为入口。
-- `archive/dev-notes/`：仓库整理笔记。
+Sites are ranked by the equal-weight mean (weight `1/6` each) of six sigmoid-transformed metrics (`tict_toolkit/scoring/weighted_sigmoid.py`):
 
-## 测试
+$$s_i = \sigma\!\left(\text{direction}_i \cdot \frac{x_i / T_i - 1}{0.2}\right), \qquad \text{score} = \frac{1}{6}\sum_{i=1}^{6} s_i$$
+
+| Metric column | State | Direction | Threshold $T$ | Weight |
+| --- | --- | --- | --- | --- |
+| `monomer_avg_rmsd` | Monomer RMSD | Higher is better (+1) | 2 | 1/6 |
+| `avg_rmsd` | Complex RMSD | Lower is better (-1) | 1 | 1/6 |
+| `monomer_avg_sasa` | Monomer SASA | Higher is better (+1) | 100 | 1/6 |
+| `avg_sasa` | Complex SASA | Lower is better (-1) | 50 | 1/6 |
+| `monomer_dihedral1_mean_final` | Monomer dihedral | Higher is better (+1) | 30 | 1/6 |
+| `dihedral1_mean` | Complex `dihedral1_mean_final` | Lower is better (-1) | 15 | 1/6 |
+
+The ranked table reports `site`, `score`, `rank`, `selected`, `reason`, and `structure_reference`.
+
+> The `tict_toolkit/scoring/` directory also retains `soft_gate_pareto.py` and `select_n.py` as alternative/experimental Pareto selection utilities; the paper's default ranking uses `weighted_sigmoid.py`.
+
+---
+
+## Active Learning with TICT_GNN
+
+TICT_GNN takes single and pair embeddings (`.npz`) from Boltz2 or AlphaFold 3 monomer predictions, builds sparse directed graphs (sequence neighbors `i±1, i±2` plus top-8 pair-embedding L2-norm non-local neighbors), trains a 5-fold edge-conditioned attention GNN, and outputs ensemble rankings (`score`, `prediction_std`):
 
 ```bash
-pytest tests/test_contract.py tests/test_mutation.py -q
+cd tict_gnn
+python scripts/prepare_graphs.py --config configs/my_target.yaml
+python scripts/train_5fold.py --graph-pkl data/graphs/my_target_topk8.pkl --output-dir outputs/my_target --seed 42 --device cuda:0
+python scripts/predict_ensemble.py --model-dir outputs/my_target --candidate-csv data/candidates.csv --embedding-dir data/embeddings --output-csv outputs/predictions.csv --embedding-format af3_monomer --filename-template '{name}_monomer_seed-1_embeddings.npz' --name-column mutation_id --device cuda:0
 ```
 
-## 引用
+See [tict_gnn/README.md](tict_gnn/README.md) and [tict_gnn/NOTICE.md](tict_gnn/NOTICE.md) for details and upstream attribution.
 
-论文尚未发表。题目、作者和 DOI 留空，发表后再填。软件引用见 `CITATION.cff`。
+---
 
+## Testing
+
+```bash
+pytest tests/ -v -m "not requires_pymol"
 ```
-title:
-authors:
-doi:
+
+Or with standard `unittest` (requires `numpy`, `pandas`, `scipy`, `biopython`, `tqdm`):
+
+```bash
+python -m unittest discover -s tests -p "test_*.py" -v
+```
+
+---
+
+## Third-Party Attributions & License
+
+- This repository is licensed under the [MIT License](LICENSE).
+- `tict_gnn/` is adapted from [upstream repository](https://github.com/twothsnd/BindGraph) with the author's permission (see [tict_gnn/NOTICE.md](tict_gnn/NOTICE.md)).
+- `tict_toolkit/analysis/interfaceResidues_fixed.py` is derived from Jason Vertrees's PyMOL `interfaceResidues` script (2009), modified to suffix temporary objects with the process ID for safe parallel execution (see [tict_toolkit/third_party/README.md](tict_toolkit/third_party/README.md)).
+
+---
+
+## Citation
+
+The preprint is being prepared. Title, authors, and DOI will be populated in [CITATION.cff](CITATION.cff) upon release.
+
+```yaml
+title: ""
+authors: ""
+doi: ""
 ```

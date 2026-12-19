@@ -32,6 +32,7 @@ ENV/
 # IDE
 .vscode/
 .idea/
+*.code-workspace
 *.swp
 *.swo
 *~
@@ -78,13 +79,23 @@ output/
 
 # Logs
 *.log
+*_log.txt
 logs/
+
+# TICT_GNN large artifacts
+tict_gnn/data/
+tict_gnn/outputs/
+tict_gnn/checkpoints/
+*.npz
+*.pth
 
 # OS
 Thumbs.db
 .DS_Store
 
-# Archive stays in the repository. It is history, not the entry point.
+# Keep example outputs tracked
+!examples/scoring/
+!examples/scoring/**
 
 # Temporary files
 *.tmp

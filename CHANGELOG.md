@@ -2,53 +2,38 @@
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [2.1.0] - 2026-12-19
+
+### Added
+- Integrated **TICT_GNN** active-learning module under `tict_gnn/` (with upstream author permission from the upstream repository) for sparse pair-embedding GNN training and 5-fold ensemble screening.
+- Added standalone `environment.tict_gnn.yml` and `tict_gnn/NOTICE.md`.
+- Added modern PEP 621 `pyproject.toml` packaging.
+- Added `examples/scoring/` synthetic fixture so users can verify the scoring step without running AlphaFold 3.
+- Added English primary `README.md`, `CONTRIBUTING.md`, `data/LIGAND.md`, `examples/input/README.md`, and `tict_toolkit/third_party/README.md`, alongside `README_CN.md`.
+
+### Changed
+- Synced package version to `2.1.0` in `tict_toolkit/__init__.py` and `pyproject.toml`.
+- Updated `requirements.txt` to match runtime dependencies (including `scipy`, `psutil`, and `tqdm`).
+- Consolidated and modernized GitHub Actions workflows (`.github/workflows/test.yml`, `release.yml`, `codeql.yml`) and removed failing-silently `|| true` guards.
+- Translated key CLI error messages in `tict_toolkit/pipeline.py`, `scripts/reproduce.sh`, and `scripts/score_predictions.py` to English.
+- Updated `tict_toolkit/scoring/weighted_sigmoid.py` docstring and removed duplicate `__all__` in `tict_toolkit/__init__.py`.
+
+### Removed
+- Removed `test_run_log.txt`, `TICT-binder-Toolkit.code-workspace`, `setup.py`, `.github/workflows/lint.yml`, and `archive/` (legacy v1 scripts and internal git notes remain accessible in Git history at tags `v1.0.0` and `v2.0.0`).
+- Removed internal `tict_gnn/docs/github_setup.md`.
+
+## [2.0.0] - 2026-12-19
+
+### Added
+- One-command reproducible PAPD-site workflow (`scripts/reproduce.sh`, `scripts/propose_sites.py`, `scripts/score_predictions.py`).
+- AlphaFold 3.0.1 `PAPDGLY` input template (`templates/template_PAPdscan.json`) and automatic ligand chain collision avoidance.
+- Equal-weight six-sigmoid scoring (`tict_toolkit/scoring/weighted_sigmoid.py`).
+- Example binder–target complex (`examples/input/17_100_6m3myellow_model.cif`) and `CITATION.cff` skeleton.
 
 ## [1.0.0] - 2025-02-05
 
 ### Added
-- 完整的模块化架构重构
-- 核心包 `tict_toolkit` 包含5个主要模块：
-  - `filtering/` - AF3和Boltz2筛选模块
-  - `analysis/` - 界面残基、近邻残基、亲和力分析模块
-  - `mutation/` - 突变生成模块
-  - `yaml_generator/` - YAML生成模块
-  - `utils/` - 工具模块（CIF解析、PyMOL工具、文件操作）
-- 5个命令行接口脚本：
-  - `filter_binders.py` - 筛选binder
-  - `analyze_residues.py` - 分析残基
-  - `generate_mutations.py` - 生成突变
-  - `generate_yaml.py` - 生成YAML
-  - `analyze_results.py` - 分析结果
-- 完整的并行处理支持，包含进度显示和统计信息
-- 完善的文档体系（8个文档文件）
-- 单元测试和集成测试框架
-- CI/CD自动化测试和发布流程
-- GitHub Actions工作流
-
-### Changed
-- 从分散的脚本重构为模块化架构
-- 统一命名规范（移除日期和版本号）
-- 改进的错误处理和日志输出
-- 增强的并行处理功能
-
-### Fixed
-- Windows控制台编码问题
-- 缺失的配置常量
-- 导入错误
-
-### Deprecated
-- 所有旧脚本已移动到 `archive/` 目录
-- 旧脚本不再维护，建议使用新的命令行接口
-
-### Security
-- 添加了 `.gitignore` 防止敏感信息泄露
-- 依赖版本明确指定
-
-## [Unreleased]
-
-### Planned
-- 更多测试覆盖
-- 性能优化
-- 更多功能扩展
+- Initial modular refactoring of `tict_toolkit` (`filtering`, `analysis`, `mutation`, `yaml_generator`, `utils`), CLI scripts, tests, and CI workflows.

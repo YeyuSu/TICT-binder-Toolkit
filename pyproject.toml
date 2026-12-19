@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tict-binder-toolkit"
+version = "2.1.0"
+description = "Toolkit for PAPD non-canonical amino acid site selection, AlphaFold 3 scoring, and TICT_GNN active-learning screening"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "TICT-binder-Toolkit Contributors"}
+]
+keywords = [
+    "protein-design",
+    "binder",
+    "alphafold3",
+    "tict",
+    "papd",
+    "active-learning",
+    "graph-neural-network",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "numpy>=1.23",
+    "pandas>=1.5",
+    "biopython>=1.79",
+    "scipy>=1.9",
+    "psutil>=5.9",
+    "tqdm>=4.64",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "pytest-xdist>=3.0",
+    "flake8>=6.0",
+    "black>=23.0",
+    "mypy>=1.0",
+]
+active-learning = [
+    "torch>=2.0",
+    "PyYAML>=5.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/YeyuSu/TICT-binder-Toolkit"
+Repository = "https://github.com/YeyuSu/TICT-binder-Toolkit"
+Issues = "https://github.com/YeyuSu/TICT-binder-Toolkit/issues"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["tict_toolkit*"]
+
+[tool.black]
+line-length = 120
+target-version = ["py310", "py311"]

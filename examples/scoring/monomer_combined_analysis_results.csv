@@ -1,0 +1,4 @@
+folder_name,avg_sasa,avg_rmsd,dihedral1_mean,dihedral1_mean_final
+17_100_6m3myellow_model_B_11_TRP_G,260.0,5.20,62.0,62.0
+17_100_6m3myellow_model_B_24_TYR_G,135.0,2.80,35.0,35.0
+17_100_6m3myellow_model_B_52_LEU_G,70.0,1.20,14.0,14.0

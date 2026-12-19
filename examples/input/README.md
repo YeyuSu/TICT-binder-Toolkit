@@ -1,13 +1,16 @@
-# 示例
+# Example Complex Input
 
-`17_100_6m3myellow_model.cif` 是论文里用过的一个 Binder–靶标复合物，带原子坐标。链 A 是靶标（SARS-CoV-2 核衣壳蛋白 N 端结构域，对应 PDB 6M3M），138 个残基。链 B 是设计的 Binder，100 个残基。文件名去掉 `.cif` 就是结构 id。
+`17_100_6m3myellow_model.cif` is a binder–target complex used in the paper, including full atomic coordinates:
 
-链角色写在 `chains.yaml`：`binder_chain` 为 B，`partner_chains` 为 A，`site_rule` 为 `interface`。
+- **Chain A (target):** SARS-CoV-2 nucleocapsid protein N-terminal domain (NTD, PDB `6M3M`), 138 residues.
+- **Chain B (binder):** Designed protein binder, 100 residues.
 
-这个文件可以做几何选点。需要本机有 PyMOL：
+Chain roles are specified in `chains.yaml`: `binder_chain: B`, `partner_chains: A`, `site_rule: interface`, `cutoff: 1.0`. The structure ID is taken from the CIF filename stem (`17_100_6m3myellow_model`).
+
+Run geometric site selection and AlphaFold 3.0.1 input generation (requires PyMOL on `PATH`):
 
 ```bash
 bash scripts/reproduce.sh examples/input/17_100_6m3myellow_model.cif examples/input/chains.yaml
 ```
 
-自己的复合物走同一条命令，换成自己的 CIF 和 `chains.yaml`。
+To use your own complex, replace both arguments with your CIF file and a matching `chains.yaml`.

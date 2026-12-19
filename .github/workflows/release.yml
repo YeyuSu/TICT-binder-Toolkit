@@ -10,41 +10,35 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    
+
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
       with:
         fetch-depth: 0
-    
+
     - name: Set up Python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v5
       with:
-        python-version: '3.10'
+        python-version: '3.11'
         cache: 'pip'
-    
-    - name: Install dependencies
+
+    - name: Install build tools
       run: |
         python -m pip install --upgrade pip
         pip install build twine
-    
+
     - name: Build package
-      run: |
-        python -m build
-    
+      run: python -m build
+
     - name: Check package
-      run: |
-        twine check dist/*
-    
-    - name: Extract version from tag
-      id: get_version
-      run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-    
+      run: twine check dist/*
+
     - name: Create GitHub Release
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@v2
       with:
         tag_name: ${{ github.ref_name }}
         name: Release ${{ github.ref_name }}
-        body_path: CHANGELOG.md
+        generate_release_notes: true
         files: |
           dist/*.whl
           dist/*.tar.gz
@@ -52,12 +46,3 @@ jobs:
         prerelease: false
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    
-    - name: Upload to PyPI (optional)
-      if: startsWith(github.ref, 'refs/tags/v')
-      env:
-        TWINE_USERNAME: __token__
-        TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
-      run: |
-        twine upload dist/* || echo "PyPI upload skipped (no token configured)"
-      continue-on-error: true
