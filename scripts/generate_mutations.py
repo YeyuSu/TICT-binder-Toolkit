@@ -69,9 +69,9 @@ def main():
         output_csv = input_csv.parent / 'mutations.csv'
     
     logger.info("=" * 60)
-    logger.info(f"开始生成突变序列")
-    logger.info(f"输入文件: {input_csv}")
-    logger.info(f"CIF目录: {cif_dir}")
+    logger.info("Generating mutated sequences")
+    logger.info(f"Input file: {input_csv}")
+    logger.info(f"CIF directory: {cif_dir}")
     logger.info("=" * 60)
     
     # Generate mutations
@@ -83,10 +83,10 @@ def main():
     )
     
     logger.info("=" * 60)
-    logger.info(f"生成完成！共生成 {len(mutations)} 个突变")
+    logger.info(f"Done! Generated {len(mutations)} mutations")
     if failed_binders:
-        logger.warning(f"失败: {len(failed_binders)} 个binders")
-    logger.info(f"结果已保存到: {output_csv}")
+        logger.warning(f"Failed: {len(failed_binders)} binder(s)")
+    logger.info(f"Results saved to: {output_csv}")
     logger.info("=" * 60)
 
 

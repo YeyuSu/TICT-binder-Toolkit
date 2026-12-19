@@ -339,12 +339,12 @@ def analyze_affinity_results(
     if max_workers is None:
         max_workers = max(1, mp.cpu_count() - 5)
     
-    logger.info(f"开始并行处理，使用 {max_workers} 个进程...")
+    logger.info(f"Starting parallel processing with {max_workers} worker(s)...")
     start_time = time.time()
     
     # Process in parallel
     with mp.Pool(processes=max_workers) as pool:
-        logger.info(f"启动 {max_workers} 个进程...")
+        logger.info(f"Launching {max_workers} worker(s)...")
         results = pool.map(process_single_folder, subfolders)
     
     # Filter out None results
@@ -353,10 +353,10 @@ def analyze_affinity_results(
     end_time = time.time()
     total_time = end_time - start_time
     
-    logger.info(f"\n并行处理完成！")
-    logger.info(f"总耗时: {total_time:.2f}秒")
+    logger.info("\nParallel processing complete.")
+    logger.info(f"Total time: {total_time:.2f}s")
     if len(subfolders) > 0:
-        logger.info(f"平均每个文件夹: {total_time/len(subfolders):.2f}秒")
+        logger.info(f"Average per folder: {total_time/len(subfolders):.2f}s")
     
     # Convert to DataFrame
     df = pd.DataFrame(results)

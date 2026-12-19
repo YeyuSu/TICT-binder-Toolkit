@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-统一分析脚本（修复版 v5）
+Unified structure analysis runner (v5)
 
-v3 改动（基于 v2）：
-1. 去掉 PyMOL RMSD：用 BioPython + numpy Kabsch 算法替代
-   - 新辅助函数：_extract_ca_coords, _extract_ligand_heavy_coords, _kabsch_rmsd
-   - _calculate_optimized_rmsd_matrix 完全重写，无任何 PyMOL 调用
-2. 新增 sequence 列：从文件夹任意一个 CIF 提取 Chain B 序列，
-   并将 folder_name 末尾残基编号对应位置替换为 '*'
+v3 changes (over v2):
+1. Replaced PyMOL RMSD with BioPython + NumPy Kabsch alignment
+   - Added helpers: _extract_ca_coords, _extract_ligand_heavy_coords, _kabsch_rmsd
+   - Rewrote _calculate_optimized_rmsd_matrix without any PyMOL calls
+2. Added sequence column: extracts Chain B sequence from a CIF in the folder,
+   marking the residue number at the end of folder_name with '*'
 
-v4 改动（基于 v3）：
-3. 新增 dihedral3：平面(C9,C8,N14) 与 平面(C4,C5,C17) 的夹角
+v4 changes (over v3):
+3. Added dihedral3: angle between plane(C9,C8,N14) and plane(C4,C5,C17)
 
-v5 改动（基于 v4，2026-05-07）：
-4. 删除 dihedral2（平面 C4,C5,C6 vs 平面 C7,C8,C9），新增 dihedral_donor：
-   - dihedral_donor 为 4 原子扭转角 C17-C5-C6-C7，使用与 dihedral1 相同的
-     calculate_dihedral_angle 计算（per-sample 存带符号原始值）
-   - 聚合时对各 sample 取 abs() 再求均值 → 列名 dihedral_donor_mean
-   - merge 阶段在 combined_analysis_results.csv 中追加
+v5 changes (over v4, 2026-05-07):
+4. Removed dihedral2 and added dihedral_donor:
+   - dihedral_donor is the 4-atom torsion C17-C5-C6-C7 computed with the same
+     calculate_dihedral_angle helper (per-sample stores signed angle)
+   - Aggregated as mean(abs(sample)) under column dihedral_donor_mean
+   - Appended to combined_analysis_results.csv during merge
      dihedral_donor_final = min(dihedral_donor_mean, abs(180 - dihedral_donor_mean))
-5. 不再写出 dihedral2 / dihedral2_mean 相关字段。
+5. No longer outputs dihedral2 / dihedral2_mean columns.
 """
 
 import os
@@ -55,7 +55,7 @@ try:
     HAS_BIOPYTHON = True
 except ImportError:
     HAS_BIOPYTHON = False
-    print("警告: BioPython 未安装，SASA/RMSD 计算将跳过")
+    print("Warning: BioPython is not installed; SASA/RMSD calculations will be skipped")
 
 import psutil
 
@@ -63,11 +63,11 @@ logger = logging.getLogger(__name__)
 
 
 # ===========================================================================
-# 时间线管理器
+# Timeline manager
 # ===========================================================================
 
 class TimelineManager:
-    """时间线管理器：跟踪和显示分析进度"""
+    """Tracks and prints analysis step timings and progress."""
 
     def __init__(self):
         self.start_time = datetime.now()
@@ -84,31 +84,31 @@ class TimelineManager:
 
     def start_step(self, step_name, total_items=None):
         self.current_step += 1
-        suffix = f" (共{total_items}项)" if total_items else ""
-        self.add_checkpoint(f"步骤 {self.current_step}/{self.total_steps}: 开始{step_name}{suffix}", step_name)
+        suffix = f" ({total_items} items)" if total_items else ""
+        self.add_checkpoint(f"Step {self.current_step}/{self.total_steps}: Starting {step_name}{suffix}", step_name)
 
-    def update_progress(self, current, total, item_name="项目"):
+    def update_progress(self, current, total, item_name="items"):
         if total > 0:
             pct = current / total * 100
             elapsed = datetime.now() - self.start_time
             if current > 0:
                 eta = timedelta(seconds=int(elapsed.total_seconds() / current * (total - current)))
-                print(f"[{self._fmt(elapsed)}] {item_name}: {current}/{total} ({pct:.1f}%) - 预计剩余: {self._fmt(eta)}")
+                print(f"[{self._fmt(elapsed)}] {item_name}: {current}/{total} ({pct:.1f}%) - ETA: {self._fmt(eta)}")
             else:
                 print(f"[{self._fmt(elapsed)}] {item_name}: {current}/{total} ({pct:.1f}%)")
 
     def complete_step(self, step_name, success_count=None, total_count=None):
-        suffix = f" ({success_count}/{total_count} 成功)" if success_count is not None else ""
-        self.add_checkpoint(f"步骤 {self.current_step}/{self.total_steps}: 完成{step_name}{suffix}", step_name)
+        suffix = f" ({success_count}/{total_count} succeeded)" if success_count is not None else ""
+        self.add_checkpoint(f"Step {self.current_step}/{self.total_steps}: Completed {step_name}{suffix}", step_name)
 
     def get_summary(self):
         total = datetime.now() - self.start_time
         print("\n" + "=" * 60)
-        print("时间线摘要")
+        print("Timeline Summary")
         print("=" * 60)
         for i, cp in enumerate(self.checkpoints):
             print(f"{i+1:2d}. [{self._fmt(cp['elapsed'])}] {cp['message']}")
-        print(f"\n总耗时: {self._fmt(total)}")
+        print(f"\nTotal time: {self._fmt(total)}")
 
     @staticmethod
     def _fmt(td):
@@ -118,12 +118,12 @@ class TimelineManager:
 
 
 # ===========================================================================
-# numpy 二面角计算（仿 batch_affinity_analysis_final_ver3.py）
+# NumPy dihedral angle helpers
 # ===========================================================================
 
 def calculate_dihedral_angle(p1: np.ndarray, p2: np.ndarray,
                               p3: np.ndarray, p4: np.ndarray) -> float:
-    """计算由4个原子坐标定义的二面角（度数）"""
+    """Compute the dihedral angle (degrees) defined by 4 atomic coordinates."""
     try:
         b1 = p2 - p1
         b2 = p3 - p2
@@ -138,13 +138,13 @@ def calculate_dihedral_angle(p1: np.ndarray, p2: np.ndarray,
         y = np.dot(m1, n2)
         return round(float(np.degrees(np.arctan2(y, x))), 2)
     except Exception as e:
-        logger.warning(f"计算二面角失败: {e}")
+        logger.warning(f"Failed to compute dihedral angle: {e}")
         return float('nan')
 
 
 def calculate_plane_dihedral(plane1_points: List[np.ndarray],
                               plane2_points: List[np.ndarray]) -> float:
-    """计算两个平面法向量的夹角（度数）"""
+    """Compute the angle (degrees) between two plane normals."""
     try:
         v1 = plane1_points[1] - plane1_points[0]
         v2 = plane1_points[2] - plane1_points[0]
@@ -157,26 +157,26 @@ def calculate_plane_dihedral(plane1_points: List[np.ndarray],
         cos_angle = np.clip(np.dot(n1, n2), -1.0, 1.0)
         return round(float(np.degrees(np.arccos(np.abs(cos_angle)))), 2)
     except Exception as e:
-        logger.warning(f"计算平面二面角失败: {e}")
+        logger.warning(f"Failed to compute plane angle: {e}")
         return float('nan')
 
 
 # ===========================================================================
-# CIF 原子坐标提取（BioPython，无 PyMOL）
+# CIF atom coordinate extraction (BioPython, no PyMOL)
 # ===========================================================================
 
 def _get_ligand_atom_coords(cif_file: str, ligand_name: str,
                              atom_name: str) -> Optional[np.ndarray]:
     """
-    从 CIF 文件中提取指定配体残基的指定原子坐标。
+    Extract coordinates for a specific atom of a ligand residue from a CIF file.
 
     Args:
-        cif_file: CIF 文件路径
-        ligand_name: 残基名（如 'PAPDGLY'）
-        atom_name: 原子名（如 'C15'）
+        cif_file: Path to CIF file
+        ligand_name: Ligand residue name (e.g. 'PAPDGLY')
+        atom_name: Atom name (e.g. 'C15')
 
     Returns:
-        shape (3,) 的 ndarray，未找到时返回 None
+        ndarray of shape (3,), or None if not found
     """
     if not HAS_BIOPYTHON:
         return None
@@ -189,23 +189,23 @@ def _get_ligand_atom_coords(cif_file: str, ligand_name: str,
                     if residue.resname.strip() == ligand_name:
                         if atom_name in residue:
                             return np.array(residue[atom_name].coord)
-        logger.warning(f"未在 {Path(cif_file).name} 中找到 {ligand_name}/{atom_name}")
+        logger.warning(f"{ligand_name}/{atom_name} not found in {Path(cif_file).name}")
         return None
     except Exception as e:
-        logger.warning(f"提取原子坐标失败 ({cif_file}): {e}")
+        logger.warning(f"Failed to extract atom coordinates ({cif_file}): {e}")
         return None
 
 
 # ===========================================================================
-# Kabsch RMSD 辅助函数（纯 numpy，替代 PyMOL）
+# Kabsch RMSD helpers (pure NumPy, no PyMOL)
 # ===========================================================================
 
 def _extract_ca_coords(cif_file: str) -> Optional[np.ndarray]:
     """
-    从 CIF 文件提取蛋白质 CA 原子坐标（按 chain+residue 顺序）。
+    Extract protein CA coordinates ordered by chain and residue.
 
     Returns:
-        shape (N, 3) 的 ndarray，失败时返回 None
+        ndarray of shape (N, 3), or None on failure
     """
     if not HAS_BIOPYTHON:
         return None
@@ -216,26 +216,26 @@ def _extract_ca_coords(cif_file: str) -> Optional[np.ndarray]:
         for model in structure:
             for chain in model:
                 for residue in chain:
-                    # 只取氨基酸残基（排除 HETATM 配体）
+                    # Keep standard polymer residues only (exclude HETATM ligands)
                     if residue.id[0] == ' ' and 'CA' in residue:
                         coords.append(residue['CA'].coord)
-            break  # 只取第一个 model
+            break  # First model only
         if len(coords) == 0:
-            logger.warning(f"未在 {Path(cif_file).name} 中找到 CA 原子")
+            logger.warning(f"No CA atoms found in {Path(cif_file).name}")
             return None
         return np.array(coords, dtype=float)
     except Exception as e:
-        logger.warning(f"提取 CA 坐标失败 ({cif_file}): {e}")
+        logger.warning(f"Failed to extract CA coordinates ({cif_file}): {e}")
         return None
 
 
 def _extract_ligand_heavy_coords(cif_file: str,
                                   ligand_name: str = "PAPDGLY") -> Optional[np.ndarray]:
     """
-    从 CIF 文件提取配体全部重原子坐标（排除氢）。
+    Extract all ligand heavy-atom coordinates (excluding hydrogens) from a CIF file.
 
     Returns:
-        shape (M, 3) 的 ndarray，失败时返回 None
+        ndarray of shape (M, 3), or None on failure
     """
     if not HAS_BIOPYTHON:
         return None
@@ -250,69 +250,69 @@ def _extract_ligand_heavy_coords(cif_file: str,
                         for atom in residue:
                             if not atom.element or atom.element.upper() != 'H':
                                 coords.append(atom.coord)
-            break  # 只取第一个 model
+            break  # First model only
         if len(coords) == 0:
-            logger.warning(f"未在 {Path(cif_file).name} 中找到配体 {ligand_name} 重原子")
+            logger.warning(f"No heavy atoms found for ligand {ligand_name} in {Path(cif_file).name}")
             return None
         return np.array(coords, dtype=float)
     except Exception as e:
-        logger.warning(f"提取配体坐标失败 ({cif_file}): {e}")
+        logger.warning(f"Failed to extract ligand coordinates ({cif_file}): {e}")
         return None
 
 
 def _kabsch_rmsd(mobile_ca: np.ndarray, ref_ca: np.ndarray,
                  mobile_lig: np.ndarray, ref_lig: np.ndarray) -> float:
     """
-    Kabsch 算法：
-    1. 用 CA 坐标对（mobile_ca vs ref_ca）求最优旋转矩阵 R
-    2. 将 R 应用到 mobile_lig，计算 vs ref_lig 的 RMSD
+    Kabsch alignment:
+    1. Fit optimal rotation R from mobile_ca onto ref_ca.
+    2. Apply R to mobile_lig and compute RMSD against ref_lig.
 
-    要求 mobile_ca 与 ref_ca 行数相同（对应残基数）。
-    mobile_lig 与 ref_lig 行数相同（对应配体重原子数）。
+    mobile_ca and ref_ca must have identical shapes (matching residue count).
+    mobile_lig and ref_lig must have identical shapes (matching ligand heavy atoms).
 
     Returns:
-        RMSD 值（float），失败时返回 nan
+        RMSD value (float), or nan on failure
     """
     try:
-        # 去中心化 CA
+        # Center CA coordinates
         ref_ca_c = ref_ca - ref_ca.mean(axis=0)
         mob_ca_c = mobile_ca - mobile_ca.mean(axis=0)
 
-        # SVD 求旋转矩阵
+        # SVD for optimal rotation
         H = mob_ca_c.T @ ref_ca_c
         U, S, Vt = np.linalg.svd(H)
-        # 检查反射
+        # Correct improper rotation (reflection)
         d = np.linalg.det(Vt.T @ U.T)
         D = np.diag([1.0, 1.0, d])
         R = Vt.T @ D @ U.T
 
-        # 旋转 mobile_lig（先去中心化 mobile_ca，再平移到 ref_ca 中心）
+        # Transform mobile_lig using CA centroids and rotation
         mob_lig_c = mobile_lig - mobile_ca.mean(axis=0)
         mob_lig_rot = (R @ mob_lig_c.T).T + ref_ca.mean(axis=0)
 
-        # 计算配体 RMSD
+        # Compute ligand RMSD
         diff = mob_lig_rot - ref_lig
         rmsd = float(np.sqrt(np.mean(np.sum(diff ** 2, axis=1))))
         return rmsd
     except Exception as e:
-        logger.warning(f"Kabsch RMSD 计算失败: {e}")
+        logger.warning(f"Kabsch RMSD failed: {e}")
         return float('nan')
 
 
 # ===========================================================================
-# SASA 计算（纯 BioPython）
+# SASA calculation (pure BioPython)
 # ===========================================================================
 
 def _calculate_sasa_biopython(cif_file: str, ligand_name: str = "PAPDGLY") -> float:
     """
-    用 BioPython ShrakeRupley 计算配体在蛋白质环境中的 SASA。
+    Compute ligand SASA in the protein context using BioPython ShrakeRupley.
 
     Args:
-        cif_file: CIF 文件路径
-        ligand_name: 配体残基名
+        cif_file: Path to CIF file
+        ligand_name: Ligand residue name
 
     Returns:
-        SASA 值（Å²），失败时返回 nan
+        SASA value (Å²), or nan on failure
     """
     if not HAS_BIOPYTHON:
         return float('nan')
@@ -330,29 +330,29 @@ def _calculate_sasa_biopython(cif_file: str, ligand_name: str = "PAPDGLY") -> fl
                         total += residue.sasa
                         found = True
         if not found:
-            logger.warning(f"未找到配体残基 {ligand_name} in {Path(cif_file).name}")
+            logger.warning(f"Ligand residue {ligand_name} not found in {Path(cif_file).name}")
             return 0.0
         return round(total, 2)
     except Exception as e:
-        logger.warning(f"SASA 计算失败 ({cif_file}): {e}")
+        logger.warning(f"SASA calculation failed ({cif_file}): {e}")
         return float('nan')
 
 
 # ===========================================================================
-# 二面角计算（纯 numpy，无 PyMOL）
+# Dihedral calculations (pure NumPy, no PyMOL)
 # ===========================================================================
 
 def _calculate_dihedrals_numpy(cif_file: str,
                                 ligand_name: str = "PAPDGLY") -> Tuple[float, float, float]:
     """
-    从 CIF 文件提取原子坐标，用 numpy 计算三个二面角。
+    Extract ligand atom coordinates from CIF and compute three dihedral angles with NumPy.
 
-    dihedral1:       C15-C7-C8-C9（4 原子扭转角）
-    dihedral_donor:  C17-C5-C6-C7（4 原子扭转角，与 dihedral1 同算法）
-    dihedral3:       平面(C9,C8,N14) 与 平面(C4,C5,C17) 的夹角
+    dihedral1:       C15-C7-C8-C9 (4-atom torsion)
+    dihedral_donor:  C17-C5-C6-C7 (4-atom torsion, same algorithm as dihedral1)
+    dihedral3:       angle between plane(C9,C8,N14) and plane(C4,C5,C17)
 
     Returns:
-        (dihedral1, dihedral_donor, dihedral3)，失败时对应值为 nan
+        (dihedral1, dihedral_donor, dihedral3); missing values are nan
     """
     atom_names = ['C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C15', 'C17', 'N14']
     coords: Dict[str, Optional[np.ndarray]] = {}
@@ -364,44 +364,44 @@ def _calculate_dihedrals_numpy(cif_file: str,
         dihedral1 = calculate_dihedral_angle(coords['C15'], coords['C7'],
                                               coords['C8'], coords['C9'])
     else:
-        logger.warning(f"dihedral1 缺少原子坐标: {cif_file}")
+        logger.warning(f"Missing atom coordinates for dihedral1: {cif_file}")
         dihedral1 = float('nan')
 
-    # dihedral_donor: C17-C5-C6-C7（与 dihedral1 同算法）
+    # dihedral_donor: C17-C5-C6-C7 (same algorithm as dihedral1)
     if all(coords[a] is not None for a in ['C17', 'C5', 'C6', 'C7']):
         dihedral_donor = calculate_dihedral_angle(coords['C17'], coords['C5'],
                                                    coords['C6'], coords['C7'])
     else:
-        logger.warning(f"dihedral_donor 缺少原子坐标: {cif_file}")
+        logger.warning(f"Missing atom coordinates for dihedral_donor: {cif_file}")
         dihedral_donor = float('nan')
 
-    # dihedral3: 平面(C9,C8,N14) vs 平面(C4,C5,C17)
+    # dihedral3: plane(C9,C8,N14) vs plane(C4,C5,C17)
     if all(coords[a] is not None for a in ['C9', 'C8', 'N14', 'C4', 'C5', 'C17']):
         dihedral3 = calculate_plane_dihedral(
             [coords['C9'], coords['C8'], coords['N14']],
             [coords['C4'], coords['C5'], coords['C17']]
         )
     else:
-        logger.warning(f"dihedral3 缺少原子坐标: {cif_file}")
+        logger.warning(f"Missing atom coordinates for dihedral3: {cif_file}")
         dihedral3 = float('nan')
 
     return dihedral1, dihedral_donor, dihedral3
 
 
 # ===========================================================================
-# SASA + 二面角（纯 BioPython + numpy，无 PyMOL）
+# SASA + dihedral calculation (BioPython + NumPy, no PyMOL)
 # ===========================================================================
 
 def _calculate_sasa_and_dihedrals(cif_files: List[str],
                                    best_fixed_idx: int,
                                    ligand_name: str = "PAPDGLY"):
     """
-    对所有 CIF 文件计算 SASA 和二面角，不使用 PyMOL。
+    Compute SASA and dihedral angles for all CIF files without PyMOL.
 
     Args:
-        cif_files: CIF 文件路径列表
-        best_fixed_idx: 最优参考样本索引（此处仅供打印，SASA/二面角独立于对齐）
-        ligand_name: 配体残基名
+        cif_files: List of CIF file paths
+        best_fixed_idx: Best reference sample index (informational only; SASA/dihedrals are alignment-independent)
+        ligand_name: Ligand residue name
 
     Returns:
         (sasa_list, dihedral_list)
@@ -411,7 +411,7 @@ def _calculate_sasa_and_dihedrals(cif_files: List[str],
     dihedral_results = []
 
     for i, cif_file in enumerate(cif_files):
-        print(f"计算 SASA + 二面角 [{i+1}/{len(cif_files)}]: {Path(cif_file).name}")
+        print(f"Computing SASA + dihedrals [{i+1}/{len(cif_files)}]: {Path(cif_file).name}")
 
         sasa = _calculate_sasa_biopython(cif_file, ligand_name)
         d1, d_donor, d3 = _calculate_dihedrals_numpy(cif_file, ligand_name)
@@ -423,15 +423,15 @@ def _calculate_sasa_and_dihedrals(cif_files: List[str],
 
 
 # ===========================================================================
-# RMSD 矩阵（纯 numpy Kabsch，替代 PyMOL）
+# RMSD matrix (pure NumPy Kabsch, replacing PyMOL)
 # ===========================================================================
 
 def _calculate_optimized_rmsd_matrix(cif_files: List[str],
                                       ligand_name: str = "PAPDGLY") -> Dict:
     """
-    用 BioPython + numpy Kabsch 算法计算 RMSD 矩阵（上三角 + 对称填充）。
-    以蛋白质 CA 坐标做超位，计算配体重原子 RMSD。
-    使用 None 初始化区分"未计算"与"RMSD=0"。
+    Compute symmetric RMSD matrix using BioPython + NumPy Kabsch alignment.
+    Aligns on protein CA coordinates and computes ligand heavy-atom RMSD.
+    Initialized with None to distinguish uncomputed entries from RMSD=0.
 
     Returns:
         {'matrix': ..., 'best_fixed_idx': ..., 'fixed_sample_results': ...}
@@ -441,8 +441,8 @@ def _calculate_optimized_rmsd_matrix(cif_files: List[str],
     for i in range(n):
         rmsd_matrix[i][i] = 0.0
 
-    # 预提取所有 CA 坐标和配体重原子坐标
-    print("预提取 CA 坐标和配体坐标...")
+    # Pre-extract all CA and ligand heavy-atom coordinates
+    print("Extracting CA and ligand coordinates...")
     ca_coords_list = []
     lig_coords_list = []
     for cif_file in cif_files:
@@ -454,7 +454,7 @@ def _calculate_optimized_rmsd_matrix(cif_files: List[str],
     fixed_sample_results = []
 
     for fixed_idx in range(n):
-        print(f"固定样本 {fixed_idx}: {Path(cif_files[fixed_idx]).name}")
+        print(f"Reference sample {fixed_idx}: {Path(cif_files[fixed_idx]).name}")
         ref_ca = ca_coords_list[fixed_idx]
         ref_lig = lig_coords_list[fixed_idx]
 
@@ -462,31 +462,31 @@ def _calculate_optimized_rmsd_matrix(cif_files: List[str],
             mob_ca = ca_coords_list[mobile_idx]
             mob_lig = lig_coords_list[mobile_idx]
 
-            # 检查坐标有效性及维度匹配
+            # Validate coordinates and atom counts
             if (ref_ca is None or mob_ca is None or
                     ref_lig is None or mob_lig is None):
                 rmsd = float('nan')
             elif ref_ca.shape[0] != mob_ca.shape[0]:
                 logger.warning(
-                    f"CA 原子数不匹配: fixed={ref_ca.shape[0]}, mobile={mob_ca.shape[0]}"
+                    f"CA atom count mismatch: fixed={ref_ca.shape[0]}, mobile={mob_ca.shape[0]}"
                     f" ({Path(cif_files[mobile_idx]).name} vs {Path(cif_files[fixed_idx]).name})"
                 )
                 rmsd = float('nan')
             elif ref_lig.shape[0] != mob_lig.shape[0]:
                 logger.warning(
-                    f"配体原子数不匹配: fixed={ref_lig.shape[0]}, mobile={mob_lig.shape[0]}"
+                    f"Ligand atom count mismatch: fixed={ref_lig.shape[0]}, mobile={mob_lig.shape[0]}"
                 )
                 rmsd = float('nan')
             else:
                 rmsd = _kabsch_rmsd(mob_ca, ref_ca, mob_lig, ref_lig)
 
             rmsd_matrix[fixed_idx][mobile_idx] = rmsd
-            rmsd_matrix[mobile_idx][fixed_idx] = rmsd  # 对称填充
+            rmsd_matrix[mobile_idx][fixed_idx] = rmsd  # Fill symmetric entry
             print(f"  sample_{mobile_idx} vs sample_{fixed_idx}: RMSD = "
                   f"{rmsd:.4f}" if not (isinstance(rmsd, float) and np.isnan(rmsd)) else
                   f"  sample_{mobile_idx} vs sample_{fixed_idx}: RMSD = nan")
 
-        # 统计当前固定样本
+        # Summarize current reference sample
         row = [rmsd_matrix[fixed_idx][j] for j in range(n) if j != fixed_idx]
         valid = [r for r in row if r is not None and not np.isnan(r)]
         if valid:
@@ -503,9 +503,9 @@ def _calculate_optimized_rmsd_matrix(cif_files: List[str],
             'max_rmsd': max_rmsd,
             'valid_rmsds': valid
         })
-        print(f"  平均RMSD: {avg_rmsd:.4f}, 最大RMSD: {max_rmsd:.4f}")
+        print(f"  Mean RMSD: {avg_rmsd:.4f}, Max RMSD: {max_rmsd:.4f}")
 
-    # 选最优固定样本（avg_rmsd 最小）
+    # Choose reference sample with lowest mean RMSD
     best_fixed_idx = None
     min_avg = float('inf')
     for res in fixed_sample_results:
@@ -514,7 +514,7 @@ def _calculate_optimized_rmsd_matrix(cif_files: List[str],
             best_fixed_idx = res['fixed_sample']
 
     if best_fixed_idx is None:
-        logger.warning("所有 RMSD 均无效，best_fixed_idx fallback 到 0")
+        logger.warning("All RMSD values are invalid; falling back to best_fixed_idx=0")
         best_fixed_idx = 0
 
     return {
@@ -525,17 +525,17 @@ def _calculate_optimized_rmsd_matrix(cif_files: List[str],
 
 
 # ===========================================================================
-# Chain B 序列提取 + 突变位点标记（v3 新增）
+# Chain B sequence extraction and mutation site marking
 # ===========================================================================
 
 def _extract_chain_b_sequence(cif_file: str) -> str:
     """
-    从 CIF 文件提取 Chain B（binder）的氨基酸序列（单字母码）。
+    Extract one-letter amino acid sequence for Chain B (binder) from a CIF file.
 
-    按 residue sequence number 排序，未知残基用 'X' 代替。
+    Sorted by residue sequence number; unknown residues are marked 'X'.
 
     Returns:
-        序列字符串，失败时返回 ''
+        Sequence string, or '' on failure
     """
     if not HAS_BIOPYTHON:
         return ''
@@ -547,7 +547,7 @@ def _extract_chain_b_sequence(cif_file: str) -> str:
             for chain in model:
                 if chain.id == 'B':
                     for residue in chain:
-                        if residue.id[0] == ' ':  # 只取标准氨基酸
+                        if residue.id[0] == ' ':  # Standard amino acids only
                             resseq = residue.id[1]
                             resname = residue.resname.strip()
                             try:
@@ -555,47 +555,47 @@ def _extract_chain_b_sequence(cif_file: str) -> str:
                             except Exception:
                                 aa = 'X'
                             residues.append((resseq, aa))
-            break  # 只取第一个 model
+            break  # First model only
 
         if not residues:
-            logger.warning(f"未在 {Path(cif_file).name} 找到 Chain B 残基")
+            logger.warning(f"No Chain B residues found in {Path(cif_file).name}")
             return ''
 
         residues.sort(key=lambda x: x[0])
         return ''.join(aa for _, aa in residues)
     except Exception as e:
-        logger.warning(f"提取 Chain B 序列失败 ({cif_file}): {e}")
+        logger.warning(f"Failed to extract Chain B sequence ({cif_file}): {e}")
         return ''
 
 
 def _mark_mutation_site(sequence: str, folder_name: str) -> str:
     r"""
-    从 folder_name 末尾提取残基编号，将序列中对应位置（1-based）替换为 '*'。
+    Parse the trailing residue number from folder_name and mark that 1-based position with '*'.
 
-    folder_name 末尾格式：..._<res3letter><resnum>，如 'ile53'、'leu24'
-    正则：末尾 _[a-zA-Z]+(\d+)$
+    Expected suffix format: ..._<res3letter><resnum>, e.g. 'ile53', 'leu24'
+    Regex: trailing _[a-zA-Z]+(\d+)$
 
     Returns:
-        标记后的序列字符串（失败时返回原序列）
+        Marked sequence string (original sequence on failure)
     """
     if not sequence:
         return sequence
     m = re.search(r'_[a-zA-Z]+(\d+)$', folder_name)
     if not m:
-        logger.warning(f"无法从 folder_name 解析残基编号: {folder_name}")
+        logger.warning(f"Could not parse residue number from folder_name: {folder_name}")
         return sequence
     resnum = int(m.group(1))
-    idx = resnum - 1  # 转为 0-based
+    idx = resnum - 1  # Convert to 0-based index
     if idx < 0 or idx >= len(sequence):
         logger.warning(
-            f"残基编号 {resnum} 超出序列长度 {len(sequence)}（folder: {folder_name}）"
+            f"Residue number {resnum} exceeds sequence length {len(sequence)} (folder: {folder_name})"
         )
         return sequence
     return sequence[:idx] + '*' + sequence[idx + 1:]
 
 
 # ===========================================================================
-# 结果辅助函数
+# Result helpers
 # ===========================================================================
 
 def _create_error_result(folder_path: str, error_msg: str) -> Dict:
@@ -616,7 +616,7 @@ def _create_error_result(folder_path: str, error_msg: str) -> Dict:
 
 def _save_results(results: List[Dict], fixed_sample_results: List[Dict],
                   output_dir: str) -> None:
-    """保存单个文件夹的分析结果到 output_dir（使用绝对路径）"""
+    """Save per-folder analysis results to output_dir using absolute paths."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -637,13 +637,13 @@ def _save_results(results: List[Dict], fixed_sample_results: List[Dict],
 
 
 # ===========================================================================
-# 单文件夹分析（不使用 os.chdir，不使用 PyMOL）
+# Single-folder analysis (no os.chdir, no PyMOL)
 # ===========================================================================
 
 def analyze_single_folder(folder_path: str) -> Dict:
     """
-    分析单个文件夹（静态函数，避免 pickle 问题）。
-    全程使用绝对路径，不调用 os.chdir，不调用 PyMOL。
+    Analyze a single prediction folder (top-level function for multiprocessing safety).
+    Uses absolute paths only; does not call os.chdir or PyMOL.
     """
     folder_path = str(Path(folder_path).resolve())
 
@@ -652,18 +652,18 @@ def analyze_single_folder(folder_path: str) -> Dict:
         if not cif_files:
             return _create_error_result(
                 folder_path,
-                "没有找到 seed-*_sample-* 里的模型 CIF",
+                "No model CIF files found under seed-*_sample-*",
             )
 
-        # RMSD 矩阵（纯 numpy Kabsch，无 PyMOL）
+        # RMSD matrix (pure NumPy Kabsch, no PyMOL)
         rmsd_results = _calculate_optimized_rmsd_matrix(cif_files)
 
-        # SASA + 二面角（纯 BioPython + numpy，无 PyMOL）
+        # SASA + dihedral calculation (BioPython + NumPy, no PyMOL)
         sasa_results, dihedral_results = _calculate_sasa_and_dihedrals(
             cif_files, rmsd_results['best_fixed_idx']
         )
 
-        # 组合结果
+        # Combine results
         best_idx = rmsd_results['best_fixed_idx']
         results = []
         for i, cif_file in enumerate(cif_files):
@@ -679,10 +679,10 @@ def analyze_single_folder(folder_path: str) -> Dict:
                 'dihedral3': dihedral_results[i][2],
             })
 
-        # 保存到各自文件夹内
+        # Save inside the folder
         _save_results(results, rmsd_results['fixed_sample_results'], folder_path)
 
-        # --- v3 新增：提取 Chain B 序列并标记突变位点 ---
+        # Extract Chain B sequence and mark the mutated position
         folder_name = Path(folder_path).name
         sequence = _extract_chain_b_sequence(cif_files[0])
         sequence = _mark_mutation_site(sequence, folder_name)
@@ -710,11 +710,11 @@ def analyze_single_folder(folder_path: str) -> Dict:
 
 
 # ===========================================================================
-# JSON 解析（AF3）
+# JSON parsing (AF3)
 # ===========================================================================
 
 def parse_single_json_file(file_info: Tuple[str, str]) -> Optional[Dict]:
-    """解析单个 AF3 summary JSON 文件"""
+    """Parse a single AF3 summary JSON file."""
     id_, file_path = file_info
     try:
         with open(file_path, 'r', encoding='utf-8') as f:
@@ -733,12 +733,12 @@ def parse_single_json_file(file_info: Tuple[str, str]) -> Optional[Dict]:
             'file_path': file_path,
         }
     except Exception as e:
-        logger.warning(f"处理文件 {file_path} 时出错: {e}")
+        logger.warning(f"Error processing {file_path}: {e}")
         return None
 
 
 def _find_value(obj, key):
-    """递归查找键值"""
+    """Recursively search for a key in nested dicts/lists."""
     if isinstance(obj, dict):
         if key in obj:
             return obj[key]
@@ -765,7 +765,7 @@ def _extract_chain_pair_pae_min(data) -> Tuple[Optional[float], Optional[float]]
 
 
 # ===========================================================================
-# 文件夹查找
+# Folder discovery
 # ===========================================================================
 
 def find_valid_folders(base_path: str) -> List[str]:
@@ -824,7 +824,7 @@ def find_json_files(base_path: str) -> Dict[str, List[str]]:
 
 
 # ===========================================================================
-# PAPDscan 流程
+# PAPDscan workflow
 # ===========================================================================
 
 def run_papdscan_analysis(base_path: str, output_dir: str, max_workers: int,
@@ -833,13 +833,13 @@ def run_papdscan_analysis(base_path: str, output_dir: str, max_workers: int,
     valid_folders = find_valid_folders(base_path)
     if not valid_folders:
         if timeline:
-            timeline.add_checkpoint("没有找到符合条件的文件夹")
-        print("没有找到符合条件的文件夹")
+            timeline.add_checkpoint("No valid prediction folders found")
+        print("No valid prediction folders found")
         return None
 
     if timeline:
-        timeline.start_step("PAPDscan结构分析", len(valid_folders))
-    print(f"找到 {len(valid_folders)} 个有效文件夹")
+        timeline.start_step("PAPDscan structure analysis", len(valid_folders))
+    print(f"Found {len(valid_folders)} valid folders")
 
     all_results = []
     successful_count = 0
@@ -850,8 +850,8 @@ def run_papdscan_analysis(base_path: str, output_dir: str, max_workers: int,
         batch = valid_folders[i:i + batch_size]
         batch_num = i // batch_size + 1
         if timeline:
-            timeline.update_progress(batch_num, total_batches, "批次")
-        print(f"\n处理批次 {batch_num}/{total_batches}，大小: {len(batch)}")
+            timeline.update_progress(batch_num, total_batches, "batches")
+        print(f"\nProcessing batch {batch_num}/{total_batches} (size: {len(batch)})")
 
         with ProcessPoolExecutor(max_workers=min(max_workers, len(batch))) as executor:
             futures = [executor.submit(analyze_single_folder, f) for f in batch]
@@ -863,17 +863,17 @@ def run_papdscan_analysis(base_path: str, output_dir: str, max_workers: int,
                         successful_count += 1
                     else:
                         failed_count += 1
-                        print(f"  {result['folder_name']} 失败: {result.get('error', '未知错误')}")
+                        print(f"  {result['folder_name']} failed: {result.get('error', 'unknown error')}")
                 except Exception as e:
                     failed_count += 1
-                    logger.error(f"批次处理异常: {e}")
+                    logger.error(f"Batch processing error: {e}")
                     all_results.append(_create_error_result('unknown', str(e)))
         gc.collect()
 
     _save_papdscan_results(all_results, output_dir)
     if timeline:
-        timeline.complete_step("PAPDscan结构分析", successful_count, len(valid_folders))
-    print(f"\nPAPDscan完成: 成功 {successful_count}/{len(valid_folders)}，失败 {failed_count}")
+        timeline.complete_step("PAPDscan structure analysis", successful_count, len(valid_folders))
+    print(f"\nPAPDscan complete: {successful_count}/{len(valid_folders)} succeeded, {failed_count} failed")
     return all_results
 
 
@@ -884,14 +884,14 @@ def _save_papdscan_results(results: List[Dict], output_dir: str) -> None:
     column_order = ['folder_name', 'avg_rmsd', 'rmsd_max',
                     'avg_sasa', 'sasa_max', 'dihedral1_mean', 'dihedral_donor_mean',
                     'dihedral3_mean', 'sequence']
-    # 容错：只保留实际存在的列
+    # Keep only columns that exist
     existing_cols = [c for c in column_order if c in df.columns]
     df[existing_cols].to_csv(output_path, index=False, float_format='%.4f')
-    print(f"PAPDscan 结果已保存到: {output_path}")
+    print(f"PAPDscan results saved to: {output_path}")
 
 
 # ===========================================================================
-# AF3 流程
+# AF3 workflow
 # ===========================================================================
 
 def run_af3_analysis(base_path: str, output_dir: str, max_workers: int,
@@ -899,14 +899,14 @@ def run_af3_analysis(base_path: str, output_dir: str, max_workers: int,
     id_files = find_json_files(base_path)
     if not id_files:
         if timeline:
-            timeline.add_checkpoint("没有找到 AlphaFold3 JSON 文件")
-        print("没有找到 AlphaFold3 JSON 文件")
+            timeline.add_checkpoint("No AlphaFold 3 JSON files found")
+        print("No AlphaFold 3 JSON files found")
         return None
 
     all_file_infos = [(id_, fp) for id_, files in id_files.items() for fp in files]
     if timeline:
-        timeline.start_step("AlphaFold3置信度分析", len(all_file_infos))
-    print(f"找到 {len(all_file_infos)} 个JSON文件")
+        timeline.start_step("AlphaFold 3 confidence analysis", len(all_file_infos))
+    print(f"Found {len(all_file_infos)} JSON files")
 
     results: Dict[str, List[Dict]] = {}
     processed = 0
@@ -917,17 +917,17 @@ def run_af3_analysis(base_path: str, output_dir: str, max_workers: int,
                 result = future.result(timeout=300)
                 processed += 1
                 if timeline and processed % 10 == 0:
-                    timeline.update_progress(processed, len(all_file_infos), "JSON文件")
+                    timeline.update_progress(processed, len(all_file_infos), "JSON files")
                 if result is not None:
                     results.setdefault(result['id'], []).append(result)
             except Exception as e:
                 processed += 1
-                logger.warning(f"JSON文件处理异常: {e}")
+                logger.warning(f"JSON processing error: {e}")
 
     statistics = _calculate_af3_statistics(results)
     _save_af3_results(statistics, output_dir)
     if timeline:
-        timeline.complete_step("AlphaFold3置信度分析", len(results), len(id_files))
+        timeline.complete_step("AlphaFold 3 confidence analysis", len(results), len(id_files))
     return statistics
 
 
@@ -967,17 +967,17 @@ def _save_af3_results(statistics: Dict, output_dir: str) -> None:
         writer.writeheader()
         for id_, stats in statistics.items():
             writer.writerow({'id': id_, **{k: stats.get(k) for k in fieldnames[1:]}})
-    print(f"AlphaFold3 结果已保存到: {output_path}")
+    print(f"AlphaFold 3 results saved to: {output_path}")
 
 
 # ===========================================================================
-# 结果合并
+# Merge results
 # ===========================================================================
 
 def merge_results(output_dir: str,
                   timeline: Optional[TimelineManager] = None) -> Optional[str]:
     if timeline:
-        timeline.start_step("结果合并")
+        timeline.start_step("Merge results")
 
     papdscan_file = Path(output_dir) / 'batch_analysis_results.csv'
     af3_file = Path(output_dir) / 'iptm_ptm_pae_ranking_statistics.csv'
@@ -986,12 +986,12 @@ def merge_results(output_dir: str,
     try:
         if not papdscan_file.exists():
             if timeline:
-                timeline.add_checkpoint("PAPDscan 结果文件不存在")
-            print("PAPDscan 结果文件不存在")
+                timeline.add_checkpoint("PAPDscan results file not found")
+            print("PAPDscan results file not found")
             return None
 
         df_papdscan = pd.read_csv(papdscan_file)
-        print(f"PAPDscan 数据形状: {df_papdscan.shape}")
+        print(f"PAPDscan table shape: {df_papdscan.shape}")
         if 'dihedral1_mean' in df_papdscan.columns:
             df_papdscan['dihedral1_mean_final'] = df_papdscan['dihedral1_mean'].apply(
                 lambda x: min(x, 180 - x) if pd.notna(x) else float('nan')
@@ -1004,27 +1004,27 @@ def merge_results(output_dir: str,
 
         if af3_file.exists():
             df_af3 = pd.read_csv(af3_file)
-            print(f"AlphaFold3 数据形状: {df_af3.shape}")
+            print(f"AlphaFold 3 table shape: {df_af3.shape}")
             af3_merge = df_af3[['id', 'iptm_avg', 'ranking_score_avg']].rename(
                 columns={'id': 'folder_name'})
             df_merged = pd.merge(df_papdscan, af3_merge, on='folder_name', how='left')
         else:
-            print("AlphaFold3 结果文件不存在，仅保存 PAPDscan 结果")
+            print("AlphaFold 3 results file not found; saving PAPDscan results only")
             df_merged = df_papdscan
 
         df_merged.to_csv(final_output, index=False, float_format='%.4f')
-        print(f"合并结果已保存到: {final_output}")
+        print(f"Merged results saved to: {final_output}")
 
         if timeline:
             matched = df_merged.get('iptm_avg', pd.Series()).notna().sum()
-            timeline.complete_step("结果合并", matched, len(df_merged))
+            timeline.complete_step("Merge results", matched, len(df_merged))
 
         return str(final_output)
 
     except Exception as e:
         if timeline:
-            timeline.add_checkpoint(f"合并结果时出错: {e}")
-        logger.error(f"合并结果时出错: {e}")
+            timeline.add_checkpoint(f"Error merging results: {e}")
+        logger.error(f"Error merging results: {e}")
         return None
 
 
@@ -1044,23 +1044,23 @@ def check_existing_results(output_dir: str) -> Dict:
 # ===========================================================================
 
 def main():
-    parser = argparse.ArgumentParser(description='统一分析脚本（修复版 v4）')
+    parser = argparse.ArgumentParser(description='Unified structure analysis runner (v5)')
     parser.add_argument('--max-workers', type=int, default=None,
-                        help='最大并行进程数（默认自动检测）')
+                        help='Maximum number of parallel workers (auto-detected by default)')
     parser.add_argument('--timeout', type=int, default=3600,
-                        help='单个任务超时时间（秒）')
+                        help='Per-task timeout in seconds')
     parser.add_argument('--batch-size', type=int, default=50,
-                        help='批处理大小')
+                        help='Batch size')
     parser.add_argument('--path', type=str, default='.',
-                        help='输入基础路径')
+                        help='Input base directory')
     parser.add_argument('--output-dir', type=str, default=None,
-                        help='输出目录（默认与 --path 相同）')
+                        help='Output directory (defaults to --path)')
     parser.add_argument('--skip-papdscan', action='store_true',
-                        help='跳过 PAPDscan 分析')
+                        help='Skip PAPDscan structure analysis')
     parser.add_argument('--skip-af3', action='store_true',
-                        help='跳过 AlphaFold3 分析')
+                        help='Skip AlphaFold 3 confidence analysis')
     parser.add_argument('--force', action='store_true',
-                        help='强制重新运行所有步骤')
+                        help='Force rerun of all steps')
     args = parser.parse_args()
 
     max_workers = args.max_workers or max(1, cpu_count() - 5)
@@ -1074,64 +1074,64 @@ def main():
     timeline = TimelineManager()
 
     print("=" * 80)
-    print("统一分析脚本（修复版 v4）")
+    print("Unified structure analysis runner (v5)")
     print("=" * 80)
-    print(f"输入路径  : {base_path}")
-    print(f"输出目录  : {output_dir}")
-    print(f"最大并行度: {max_workers}")
-    print(f"超时时间  : {args.timeout}秒")
-    print(f"批处理大小: {args.batch_size}")
+    print(f"Input path : {base_path}")
+    print(f"Output dir : {output_dir}")
+    print(f"Max workers: {max_workers}")
+    print(f"Timeout    : {args.timeout}s")
+    print(f"Batch size : {args.batch_size}")
     print("=" * 80)
 
-    timeline.add_checkpoint("开始统一分析流程")
+    timeline.add_checkpoint("Starting unified analysis pipeline")
 
     if not args.force:
         existing = check_existing_results(output_dir)
         if existing['papdscan_exists']:
-            print(f"检测到已有 PAPDscan 结果: {existing['papdscan_file']}，自动跳过")
+            print(f"Existing PAPDscan results found: {existing['papdscan_file']}; skipping")
             args.skip_papdscan = True
-            timeline.add_checkpoint("检测到 PAPDscan 结果文件，自动跳过")
+            timeline.add_checkpoint("Existing PAPDscan results found; skipping")
         if existing['af3_exists']:
-            print(f"检测到已有 AF3 结果: {existing['af3_file']}，自动跳过")
+            print(f"Existing AF3 results found: {existing['af3_file']}; skipping")
             args.skip_af3 = True
-            timeline.add_checkpoint("检测到 AF3 结果文件，自动跳过")
+            timeline.add_checkpoint("Existing AF3 results found; skipping")
     else:
-        print("强制模式：将重新运行所有步骤")
-        timeline.add_checkpoint("强制模式启用")
+        print("Force mode: rerunning all steps")
+        timeline.add_checkpoint("Force mode enabled")
 
     try:
         if not args.skip_papdscan:
             run_papdscan_analysis(base_path, output_dir, max_workers,
                                   args.timeout, args.batch_size, timeline)
         else:
-            timeline.add_checkpoint("跳过 PAPDscan 分析")
+            timeline.add_checkpoint("Skipping PAPDscan analysis")
 
         if not args.skip_af3:
             run_af3_analysis(base_path, output_dir, max_workers, timeline)
         else:
-            timeline.add_checkpoint("跳过 AlphaFold3 分析")
+            timeline.add_checkpoint("Skipping AlphaFold 3 analysis")
 
         merged = merge_results(output_dir, timeline)
         timeline.get_summary()
 
         print("\n" + "=" * 80)
         if merged:
-            print(f"分析完成，最终输出: {merged}")
-            timeline.add_checkpoint("分析流程成功完成")
+            print(f"Analysis complete. Final output: {merged}")
+            timeline.add_checkpoint("Analysis pipeline completed successfully")
             sys.exit(0)
         else:
-            print("部分步骤失败")
-            timeline.add_checkpoint("分析流程失败")
+            print("Some steps failed")
+            timeline.add_checkpoint("Analysis pipeline failed")
             sys.exit(1)
 
     except KeyboardInterrupt:
-        timeline.add_checkpoint("用户中断执行")
-        print("\n用户中断执行")
+        timeline.add_checkpoint("Interrupted by user")
+        print("\nInterrupted by user")
         timeline.get_summary()
         sys.exit(1)
     except Exception as e:
-        timeline.add_checkpoint(f"执行过程中出错: {e}")
-        logger.error(f"执行过程中出错: {e}", exc_info=True)
+        timeline.add_checkpoint(f"Execution error: {e}")
+        logger.error(f"Execution error: {e}", exc_info=True)
         timeline.get_summary()
         sys.exit(1)
 

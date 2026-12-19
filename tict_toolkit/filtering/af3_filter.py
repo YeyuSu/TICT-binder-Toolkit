@@ -167,7 +167,7 @@ def filter_af3_results(
     if max_workers is None:
         max_workers = max(1, mp.cpu_count() - 5)
     
-    logger.info(f"开始并行处理 {len(file_infos)} 个文件，使用 {max_workers} 个进程")
+    logger.info(f"Starting parallel processing of {len(file_infos)} files with {max_workers} worker(s)")
     import time
     start_time = time.time()
     
@@ -185,21 +185,21 @@ def filter_af3_results(
                 
                 if res['status'] == 'success':
                     results.append(res)
-                    logger.debug(f"[进程] 已处理: {Path(res['file_path']).name} | ID: {res['binder_id']} | IPTM: {res['iptm']}")
+                    logger.debug(f"[Worker] Processed: {Path(res['file_path']).name} | ID: {res['binder_id']} | ipTM: {res['iptm']}")
                 else:
-                    logger.warning(f"[错误] 处理文件失败: {res['file_path']} | 原因: {res.get('error_msg', 'Unknown')}")
+                    logger.warning(f"[Error] Failed to process: {res['file_path']} | Reason: {res.get('error_msg', 'Unknown')}")
                 
                 # Progress display
                 if processed_count % 50 == 0:
                     elapsed = time.time() - start_time
                     speed = processed_count / elapsed if elapsed > 0 else 0
-                    logger.info(f"【进度】: {processed_count}/{len(file_infos)} ({processed_count/len(file_infos)*100:.1f}%) | 速度: {speed:.1f} 文件/秒")
+                    logger.info(f"[Progress]: {processed_count}/{len(file_infos)} ({processed_count/len(file_infos)*100:.1f}%) | Speed: {speed:.1f} files/s")
                     
             except Exception as e:
                 logger.error(f"Error processing file: {e}")
     
     elapsed_time = time.time() - start_time
-    logger.info(f"处理完成！耗时: {elapsed_time:.2f}秒")
+    logger.info(f"Done! Elapsed: {elapsed_time:.2f}s")
     
     # Filter by threshold
     filtered_results = [

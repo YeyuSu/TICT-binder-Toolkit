@@ -90,7 +90,7 @@ def main():
             output_csv = input_dir / 'filtered_boltz2_results.csv'
     
     logger.info("=" * 60)
-    logger.info(f"开始筛选 {args.type} 结果，阈值: {threshold}")
+    logger.info(f"Filtering {args.type} results with threshold: {threshold}")
     logger.info("=" * 60)
     
     # Filter results
@@ -110,8 +110,8 @@ def main():
         )
     
     logger.info("=" * 60)
-    logger.info(f"筛选完成！共筛选出 {len(results)} 个binders")
-    logger.info(f"结果已保存到: {output_csv}")
+    logger.info(f"Done! Selected {len(results)} binders")
+    logger.info(f"Results saved to: {output_csv}")
     logger.info("=" * 60)
 
 

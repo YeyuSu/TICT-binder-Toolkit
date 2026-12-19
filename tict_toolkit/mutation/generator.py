@@ -104,7 +104,7 @@ def generate_single_mutations(
             original_aa = mutated_sequence[seq_index]
             mutated_sequence[seq_index] = DEFAULT_MUTATION_TARGET
             
-            # Generate mutation ID: binder_id_原始残基类型残基编号突变目标
+            # Generate mutation ID: binder_id_<orig_res><res_num><target>
             original_aa_three = AMINO_ACIDS_ONE_TO_THREE.get(original_aa, 'UNK')
             mutation_id = f"{binder_id}_{original_aa_three}{residue_number}{DEFAULT_MUTATION_TARGET}"
             site = f"{binder_id}:{chain_id}:{residue_number}:{residue_type}>G"
@@ -143,7 +143,7 @@ def process_single_binder(
     binder_id, residue_data, cif_dir, process_id = args
     
     try:
-        logger.info(f"[进程 {process_id}] 处理 {binder_id}...")
+        logger.info(f"[Worker {process_id}] Processing {binder_id}...")
         
         # Group by chain
         chain_residues = defaultdict(list)
@@ -172,7 +172,7 @@ def process_single_binder(
         
         if not cif_file:
             error_msg = f"CIF file not found: {cif_names[0]}"
-            logger.warning(f"[进程 {process_id}] {binder_id}: {error_msg}")
+            logger.warning(f"[Worker {process_id}] {binder_id}: {error_msg}")
             return None, error_msg
         
         # Process mutations for each chain
@@ -183,7 +183,7 @@ def process_single_binder(
             
             if not sequence_info:
                 error_msg = f"Failed to extract sequence for chain {chain_id}"
-                logger.warning(f"[进程 {process_id}] {binder_id}: {error_msg}")
+                logger.warning(f"[Worker {process_id}] {binder_id}: {error_msg}")
                 continue
             
             # Generate mutations
@@ -194,15 +194,15 @@ def process_single_binder(
         
         if not all_mutations:
             error_msg = "No mutations generated"
-            logger.warning(f"[进程 {process_id}] {binder_id}: {error_msg}")
+            logger.warning(f"[Worker {process_id}] {binder_id}: {error_msg}")
             return None, error_msg
         
-        logger.info(f"[进程 {process_id}] {binder_id}: 生成 {len(all_mutations)} 个突变")
+        logger.info(f"[Worker {process_id}] {binder_id}: generated {len(all_mutations)} mutations")
         return all_mutations, None
         
     except Exception as e:
         error_msg = f"Error: {str(e)}"
-        logger.error(f"[进程 {process_id}] {binder_id}: {error_msg}")
+        logger.error(f"[Worker {process_id}] {binder_id}: {error_msg}")
         return None, error_msg
 
 
@@ -254,8 +254,8 @@ def generate_mutations(
     if max_workers is None:
         max_workers = min(DEFAULT_MAX_WORKERS, len(interface_data))
     
-    logger.info(f"开始并行处理，使用 {max_workers} 个进程...")
-    logger.info(f"需要处理 {len(interface_data)} 个binders")
+    logger.info(f"Starting parallel processing with {max_workers} worker(s)...")
+    logger.info(f"Binders to process: {len(interface_data)}")
     
     # Prepare arguments
     args_list = [
@@ -270,7 +270,7 @@ def generate_mutations(
     start_time = time.time()
     
     with Pool(processes=max_workers) as pool:
-        logger.info(f"启动 {max_workers} 个进程...")
+        logger.info(f"Launching {max_workers} worker(s)...")
         results = pool.map(process_single_binder, args_list)
         
         for (binder_id, _), (mutations, error) in zip(interface_data.items(), results):
@@ -282,14 +282,14 @@ def generate_mutations(
     end_time = time.time()
     total_time = end_time - start_time
     
-    logger.info(f"\n并行处理完成！")
-    logger.info(f"总耗时: {total_time:.2f}秒")
+    logger.info("\nParallel processing complete.")
+    logger.info(f"Total time: {total_time:.2f}s")
     if len(interface_data) > 0:
-        logger.info(f"平均每个binder: {total_time/len(interface_data):.2f}秒")
-    logger.info(f"成功: {len(interface_data) - len(failed_binders)} 个")
+        logger.info(f"Average per binder: {total_time/len(interface_data):.2f}s")
+    logger.info(f"Succeeded: {len(interface_data) - len(failed_binders)}")
     if failed_binders:
-        logger.warning(f"失败: {len(failed_binders)} 个")
-    logger.info(f"总共生成 {len(all_mutations)} 个突变")
+        logger.warning(f"Failed: {len(failed_binders)}")
+    logger.info(f"Total mutations generated: {len(all_mutations)}")
     
     # Save to CSV if requested
     if output_csv:

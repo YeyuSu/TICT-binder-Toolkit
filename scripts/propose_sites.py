@@ -32,7 +32,7 @@ def main():
     args = parser.parse_args()
 
     if not args.complex.is_file():
-        raise SystemExit(f"找不到复合物: {args.complex}")
+        raise SystemExit(f"Complex CIF not found: {args.complex}")
     chains = load_chains(args.chains)
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
@@ -45,7 +45,7 @@ def main():
             raise SystemExit(str(exc))
         candidates = out / "candidates.csv"
         write_candidate_csv(rows, candidates)
-        print(f"选出 {len(rows)} 个位点: {candidates.resolve()}")
+        print(f"Selected {len(rows)} candidate sites: {candidates.resolve()}")
 
     binder = chains["binder_chain"].upper()
     ligand = ligand_chain_id([binder] + [chain.upper() for chain in partner_chain_list(chains)])
@@ -65,9 +65,9 @@ def main():
         max_workers=args.workers,
     )
     if failed:
-        raise SystemExit(f"有 {len(failed)} 个结构没有生成突变: {failed}")
+        raise SystemExit(f"Failed to generate mutations for {len(failed)} structure(s): {failed}")
     if not mutations:
-        raise SystemExit("没有生成突变。候选表里的 binder_id 需要等于复合物文件名（不含 .cif）。")
+        raise SystemExit("No mutations generated. binder_id in candidates CSV must match the CIF filename stem (without .cif).")
 
     af3_template = Path(__file__).resolve().parent.parent / "templates" / "template_PAPdscan.json"
     partners = partner_sequences(args.complex, chains)
@@ -77,7 +77,7 @@ def main():
     if partners:
         complex_dir.mkdir(parents=True, exist_ok=True)
     else:
-        print("复合物 CIF 里没有读到 partner_chains 的序列，只写出单体输入。")
+        print("No partner_chains sequences found in the complex CIF; writing monomer inputs only.")
     for row in mutations:
         try:
             bond_index = sequence_index(args.complex, binder, int(row["residue_number"]))
@@ -113,10 +113,10 @@ def main():
         residue_chain=binder,
         overwrite=True,
     )
-    print(f"AlphaFold 3.0.1 单体输入: {monomer_dir.resolve()}")
+    print(f"AlphaFold 3.0.1 monomer inputs: {monomer_dir.resolve()}")
     if partners:
-        print(f"AlphaFold 3.0.1 复合物输入: {complex_dir.resolve()}")
-    print(f"突变表: {mutations_csv.resolve()}")
+        print(f"AlphaFold 3.0.1 complex inputs: {complex_dir.resolve()}")
+    print(f"Mutations table: {mutations_csv.resolve()}")
 
 
 if __name__ == "__main__":

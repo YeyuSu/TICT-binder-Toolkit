@@ -213,14 +213,14 @@ def process_single_file(args: Tuple[Path, List[str], float, int]) -> Optional[Li
         List of results or None
     """
     cif_file, target_chains, cutoff, process_id = args
-    logger.info(f"[进程 {process_id}] 开始处理: {cif_file.name}")
+    logger.info(f"[Worker {process_id}] Processing: {cif_file.name}")
     
     result = analyze_single_interface(cif_file, target_chains, cutoff)
     
     if result:
-        logger.info(f"[进程 {process_id}] 完成: {cif_file.name} - 找到 {len(result)} 个界面残基")
+        logger.info(f"[Worker {process_id}] Done: {cif_file.name} - found {len(result)} interface residues")
     else:
-        logger.warning(f"[进程 {process_id}] 失败: {cif_file.name}")
+        logger.warning(f"[Worker {process_id}] Failed: {cif_file.name}")
     
     return result
 
@@ -271,9 +271,9 @@ def analyze_interface_residues(
     if max_workers is None:
         max_workers = min(DEFAULT_MAX_WORKERS, len(cif_files))
     
-    logger.info(f"开始并行分析，使用 {max_workers} 个进程...")
-    logger.info(f"目标链: {', '.join(target_chains)}")
-    logger.info(f"dASA阈值: {cutoff}")
+    logger.info(f"Starting parallel analysis with {max_workers} worker(s)...")
+    logger.info(f"Target chains: {', '.join(target_chains)}")
+    logger.info(f"dASA cutoff: {cutoff}")
     
     # Prepare arguments
     args_list = [
@@ -288,7 +288,7 @@ def analyze_interface_residues(
     start_time = time.time()
     
     with Pool(processes=max_workers) as pool:
-        logger.info(f"启动 {max_workers} 个进程...")
+        logger.info(f"Launching {max_workers} worker(s)...")
         results = pool.map(process_single_file, args_list)
         
         # Collect results and track failures
@@ -301,13 +301,13 @@ def analyze_interface_residues(
     end_time = time.time()
     total_time = end_time - start_time
     
-    logger.info(f"\n并行处理完成！")
-    logger.info(f"总耗时: {total_time:.2f}秒")
+    logger.info("\nParallel processing complete.")
+    logger.info(f"Total time: {total_time:.2f}s")
     if len(cif_files) > 0:
-        logger.info(f"平均每个文件: {total_time/len(cif_files):.2f}秒")
-    logger.info(f"总共找到 {len(all_results)} 个界面残基")
+        logger.info(f"Average per file: {total_time/len(cif_files):.2f}s")
+    logger.info(f"Total interface residues found: {len(all_results)}")
     if failed_files:
-        logger.warning(f"失败文件数: {len(failed_files)}")
+        logger.warning(f"Failed files: {len(failed_files)}")
     
     # Save to CSV if requested
     if output_csv:
