@@ -8,8 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.1.0] - 2026-12-19
 
 ### Added
-- Integrated **TICT_GNN** active-learning module under `tict_gnn/` (with upstream author permission from the upstream repository) for sparse pair-embedding GNN training and 5-fold ensemble screening.
-- Added standalone `environment.tict_gnn.yml` and `tict_gnn/NOTICE.md`.
+- Integrated **TICT_GNN** active-learning module under `tict_gnn/` for sparse pair-embedding GNN training and 5-fold ensemble screening.
+- Added standalone `environment.tict_gnn.yml`.
 - Added modern PEP 621 `pyproject.toml` packaging.
 - Added `examples/scoring/` synthetic fixture so users can verify the scoring step without running AlphaFold 3.
 - Added English primary `README.md`, `CONTRIBUTING.md`, `data/LIGAND.md`, `examples/input/README.md`, and `tict_toolkit/third_party/README.md`, alongside `README_CN.md`.

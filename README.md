@@ -35,7 +35,7 @@ TICT-binder-Toolkit/
 ├── examples/
 │   ├── input/             # Example binder–target complex (PDB 6M3M NTD + designed binder)
 │   └── scoring/           # Minimal synthetic AF3 metrics tables and expected ranked output
-├── tict_gnn/             # Integrated TICT_GNN active-learning module (MIT; active-learning module; see tict_gnn/NOTICE.md)
+├── tict_gnn/             # TICT_GNN active-learning module (PyTorch)
 ├── tests/                 # Unit and contract test suite
 ├── environment.yml        # Pinned conda environment for the PAPD-site workflow (PyMOL + RDKit)
 ├── environment.tict_gnn.yml  # Separate conda environment for TICT_GNN (PyTorch)
@@ -183,7 +183,7 @@ python scripts/train_5fold.py --graph-pkl data/graphs/my_target_topk8.pkl --outp
 python scripts/predict_ensemble.py --model-dir outputs/my_target --candidate-csv data/candidates.csv --embedding-dir data/embeddings --output-csv outputs/predictions.csv --embedding-format af3_monomer --filename-template '{name}_monomer_seed-1_embeddings.npz' --name-column mutation_id --device cuda:0
 ```
 
-See [tict_gnn/README.md](tict_gnn/README.md) and [tict_gnn/NOTICE.md](tict_gnn/NOTICE.md) for details and upstream attribution.
+See [tict_gnn/README.md](tict_gnn/README.md) and [tict_gnn/docs/algorithm.md](tict_gnn/docs/algorithm.md) for details.
 
 ---
 
@@ -201,17 +201,9 @@ python -m unittest discover -s tests -p "test_*.py" -v
 
 ---
 
-## Contributors
-
-- **Yeyu Su** ([@YeyuSu](https://github.com/YeyuSu)) — PAPD-site selection workflow, AlphaFold 3 scoring pipeline, and repository maintenance.
-- **Wei Xie** ([@twothsnd](https://github.com/twothsnd)) — Author of the `TICT_GNN` active-learning module (originally developed at [twothsnd/BindGraph](https://github.com/twothsnd/BindGraph)).
-
----
-
-## Third-Party Attributions & License
+## License
 
 - This repository is licensed under the [MIT License](LICENSE).
-- `tict_gnn/` is contributed by Wei Xie ([@twothsnd](https://github.com/twothsnd)), adapted from the [upstream repository](https://github.com/twothsnd/BindGraph) with the author's permission (see [tict_gnn/NOTICE.md](tict_gnn/NOTICE.md)).
 - `tict_toolkit/analysis/interfaceResidues_fixed.py` is derived from Jason Vertrees's PyMOL `interfaceResidues` script (2009), modified to suffix temporary objects with the process ID for safe parallel execution (see [tict_toolkit/third_party/README.md](tict_toolkit/third_party/README.md)).
 
 ---

@@ -10,8 +10,7 @@ readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
 authors = [
-    {name = "Yeyu Su"},
-    {name = "Wei Xie"},
+    {name = "TICT-binder-Toolkit Contributors"}
 ]
 keywords = [
     "protein-design",

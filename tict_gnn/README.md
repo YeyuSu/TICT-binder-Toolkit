@@ -138,8 +138,8 @@ python scripts/predict_ensemble.py \
   --device cuda:0
 ```
 
-## Provenance and License
+## License
 
-TICT_GNN was originally developed by **Wei Xie** ([@twothsnd](https://github.com/twothsnd)) at [twothsnd/BindGraph](https://github.com/twothsnd/BindGraph) and merged into `TICT-binder-Toolkit` with the author's permission as the active-learning module. It is distributed under the repository's [MIT License](../LICENSE). See [NOTICE.md](NOTICE.md) for attribution details.
+Distributed under the repository's [MIT License](../LICENSE).
 
 For the main PAPD-site design and AlphaFold 3 scoring toolkit, see the [root README](../README.md).

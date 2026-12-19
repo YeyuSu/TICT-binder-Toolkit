@@ -35,7 +35,7 @@ TICT-binder-Toolkit/
 ├── examples/
 │   ├── input/                 # 论文示例复合物（6M3M NTD + 设计的 Binder）
 │   └── scoring/               # 最小示例打分输入表与预期输出表
-├── tict_gnn/                 # 合并后的 TICT_GNN 主动学习模块（MIT；主动学习模块，见 tict_gnn/NOTICE.md）
+├── tict_gnn/                 # TICT_GNN 主动学习模块（PyTorch）
 ├── tests/                     # 单元测试与契约测试
 ├── environment.yml            # PAPD 位点工作流 conda 环境（含 PyMOL 与 RDKit）
 ├── environment.tict_gnn.yml  # TICT_GNN 独立 conda 环境（含 PyTorch）
@@ -171,7 +171,7 @@ python scripts/train_5fold.py --graph-pkl data/graphs/my_target_topk8.pkl --outp
 python scripts/predict_ensemble.py --model-dir outputs/my_target --candidate-csv data/candidates.csv --embedding-dir data/embeddings --output-csv outputs/predictions.csv --embedding-format af3_monomer --filename-template '{name}_monomer_seed-1_embeddings.npz' --name-column mutation_id --device cuda:0
 ```
 
-详见 [tict_gnn/README.md](tict_gnn/README.md) 与 [tict_gnn/NOTICE.md](tict_gnn/NOTICE.md)。
+详见 [tict_gnn/README.md](tict_gnn/README.md) 与 [tict_gnn/docs/algorithm.md](tict_gnn/docs/algorithm.md)。
 
 ---
 
@@ -183,17 +183,9 @@ pytest tests/ -v -m "not requires_pymol"
 
 ---
 
-## 贡献者
-
-- **Yeyu Su**（[@YeyuSu](https://github.com/YeyuSu)）— PAPD 位点筛选流程、AlphaFold 3 打分流水线与仓库维护。
-- **Wei Xie**（[@twothsnd](https://github.com/twothsnd)）— `TICT_GNN` 主动学习模块作者（原仓库：[twothsnd/BindGraph](https://github.com/twothsnd/BindGraph)）。
-
----
-
-## 致谢与协议
+## 协议
 
 - 本仓库使用 [MIT 许可证](LICENSE)。
-- `tict_gnn/` 由合作者 Wei Xie（[@twothsnd](https://github.com/twothsnd)）贡献，经本人同意自[上游仓库](https://github.com/twothsnd/BindGraph)合并而来（见 [tict_gnn/NOTICE.md](tict_gnn/NOTICE.md)）。
 - `tict_toolkit/analysis/interfaceResidues_fixed.py` 源于 Jason Vertrees（2009）的 PyMOL 脚本，已为并行运行添加进程号后缀（见 [tict_toolkit/third_party/README.md](tict_toolkit/third_party/README.md)）。
 
 ---
