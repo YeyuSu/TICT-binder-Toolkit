@@ -130,7 +130,7 @@ jobs:
         rng = np.random.default_rng(42)
 
         rows = []
-        for i in range(10):
+        for i in range(15):
             name = f"var_{i:02d}"
             np.savez(
                 emb_dir / f"{name}_monomer_seed-1_embeddings.npz",
