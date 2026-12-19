@@ -1,0 +1,33 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in TICT-binder-Toolkit
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise summary of what went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Command & minimal steps to reproduce
+      description: Include the exact CLI command and relevant input config (e.g., chains.yaml or TICT_GNN config).
+      placeholder: |
+        bash scripts/reproduce.sh complex.cif chains.yaml
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error output / logs
+      render: shell
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, conda env, PyMOL / PyTorch / AF3 versions (if applicable).
+    validations:
+      required: true

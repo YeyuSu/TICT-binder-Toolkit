@@ -2,6 +2,8 @@
 
 [English](README.md) | **中文**
 
+[![CI](https://github.com/YeyuSu/TICT-binder-Toolkit/actions/workflows/test.yml/badge.svg)](https://github.com/YeyuSu/TICT-binder-Toolkit/actions/workflows/test.yml)
+[![CodeQL](https://github.com/YeyuSu/TICT-binder-Toolkit/actions/workflows/codeql.yml/badge.svg)](https://github.com/YeyuSu/TICT-binder-Toolkit/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 
@@ -26,6 +28,17 @@
 
 ---
 
+## 运行环境与硬件说明
+
+| 阶段 | 计算设备 | 环境 | 说明 |
+| --- | --- | --- | --- |
+| 选点与 AF3 输入生成 | CPU | `papd-sites`（PyMOL + RDKit） | 轻量，耗时随复合物和候选位点数量增长 |
+| 结构预测（外部运行） | GPU（推荐） | **AlphaFold 3.0.1**（未内置） | 对生成的 `af3/complex` 与 `af3/monomer` JSON 在外部运行 |
+| 六指标打分 | CPU | `papd-sites` 或 `pip` 安装 | 已有 `combined_analysis_results.csv` 时很快；CIF 解析随样本数增长 |
+| `TICT_GNN` 训练与集成预测 | GPU（推荐）或 CPU | `tict_gnn`（PyTorch >= 2.0） | 5 折交叉验证，耗时取决于样本量与设备 |
+
+---
+
 ## 目录结构
 
 ```text
@@ -38,16 +51,34 @@ TICT-binder-Toolkit/
 ├── examples/
 │   ├── input/                 # 论文示例复合物（6M3M NTD + 设计的 Binder）
 │   └── scoring/               # 最小示例打分输入表与预期输出表
-├── tict_gnn/                 # TICT_GNN 主动学习模块（PyTorch）
+├── tict_gnn/                  # TICT_GNN 主动学习模块（PyTorch）
 ├── tests/                     # 单元测试与契约测试
 ├── environment.yml            # PAPD 位点工作流 conda 环境（含 PyMOL 与 RDKit）
-├── environment.tict_gnn.yml  # TICT_GNN 独立 conda 环境（含 PyTorch）
+├── environment.tict_gnn.yml   # TICT_GNN 独立 conda 环境（含 PyTorch）
 ├── pyproject.toml             # PEP 621 打包配置
 ├── CITATION.cff               # 软件引用元数据（预印本上线后补充）
 └── LICENSE                    # MIT 许可证
 ```
 
 > 旧版 v1 脚本与历史整理笔记已从默认分支移除，仍可在 Git 历史 tag `v1.0.0`、`v2.0.0` 中查阅。
+
+---
+
+## 模块与脚本分工
+
+| 脚本 / 模块 | 用途 | 定位 |
+| --- | --- | --- |
+| `scripts/reproduce.sh` | 一键串联：选点 → 突变 → AF3 输入生成（及可选打分） | **核心流程** |
+| `scripts/propose_sites.py` | 被 `reproduce.sh` 调用，生成候选表和 AF3 3.0.1 复合物/单体 JSON | **核心流程** |
+| `scripts/score_predictions.py` | 自动提取结构指标（若缺失）、合并复合物/单体表并排序取前 *N* | **核心流程** |
+| `scripts/score_sites.py` | 基于已有 `combined_analysis_results.csv` 直接打分排序 | **核心流程** |
+| `tict_gnn/scripts/*.py` | `prepare_graphs.py`、`train_5fold.py`、`predict_ensemble.py` | **核心流程** |
+| `scripts/analyze_residues.py` | 独立运行界面（`dASA`）或近邻（`Å`）残基分析 | 分步工具 |
+| `scripts/generate_mutations.py` | 独立生成甘氨酸突变表 | 分步工具 |
+| `scripts/generate_yaml.py` | 独立生成 Boltz2 共价 YAML | 可选（Boltz2） |
+| `scripts/filter_binders.py` | 按 AF3 `ipTM` 或 Boltz2 binding probability 粗筛 | 可选 / 辅助 |
+| `scripts/analyze_results.py` | 汇总 Boltz2 亲和力结果 | 可选 / 辅助 |
+| `tict_toolkit/scoring/soft_gate_pareto.py`, `select_n.py` | 备选的 Pareto 前沿筛选工具 | 可选 / 实验性 |
 
 ---
 
@@ -134,6 +165,14 @@ python scripts/score_sites.py \
   --output /tmp/example_sites.csv
 ```
 
+输出示例（[examples/scoring/expected_sites.csv](examples/scoring/expected_sites.csv)，`--n 2`）：
+
+| `site` | `rank` | `score` | `selected` | `avg_rmsd` | `monomer_avg_rmsd` | `avg_sasa` | `monomer_avg_sasa` | `dihedral1_mean` | `monomer_dihedral1_mean_final` |
+| --- | ---: | ---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `17_100_6m3myellow_model_B_11_TRP_G` | 1 | `0.9755` | `True` | 0.35 | 5.20 | 8.5 | 260.0 | 8.0 | 62.0 |
+| `17_100_6m3myellow_model_B_24_TYR_G` | 2 | `0.6911` | `True` | 0.85 | 2.80 | 38.0 | 135.0 | 18.0 | 35.0 |
+| `17_100_6m3myellow_model_B_52_LEU_G` | 3 | `0.0631` | `False` | 2.40 | 1.20 | 95.0 | 70.0 | 40.0 | 14.0 |
+
 ### 分步命令
 
 ```bash
@@ -159,8 +198,6 @@ python scripts/score_sites.py --complex-csv complex/combined_analysis_results.cs
 | `monomer_dihedral1_mean_final` | 单体二面角 | 越大越好 (+1) | 30 | 1/6 |
 | `dihedral1_mean` | 复合物 `dihedral1_mean_final` | 越小越好 (-1) | 15 | 1/6 |
 
-> `tict_toolkit/scoring/` 中同时保留了 `soft_gate_pareto.py` 和 `select_n.py` 作为备选/实验性方法，论文默认排序使用 `weighted_sigmoid.py`。
-
 ---
 
 ## TICT_GNN 主动学习模块
@@ -174,7 +211,18 @@ python scripts/train_5fold.py --graph-pkl data/graphs/my_target_topk8.pkl --outp
 python scripts/predict_ensemble.py --model-dir outputs/my_target --candidate-csv data/candidates.csv --embedding-dir data/embeddings --output-csv outputs/predictions.csv --embedding-format af3_monomer --filename-template '{name}_monomer_seed-1_embeddings.npz' --name-column mutation_id --device cuda:0
 ```
 
-详见 [tict_gnn/README.md](tict_gnn/README.md) 与 [tict_gnn/docs/algorithm.md](tict_gnn/docs/algorithm.md)。
+### 输入数据格式说明
+
+- **标签 / 候选 CSV**：通过 `name_column`（对应 embedding 文件名模板）和 `activity_column`（训练目标值）指定。
+- **Embedding（`.npz`）**：默认维度 `single: (L, 384)`、`pair: (L, L, 128)`，支持三种格式：
+
+| 格式（`embedding_format`） | Single 键名 | Pair 键名 |
+| --- | --- | --- |
+| `boltz2` | `s[0]` | `z[0]` |
+| `af3_monomer` | `single_embeddings` | `pair_embeddings` |
+| `custom` | 自定义 `single_key` | 自定义 `pair_key` |
+
+大文件（`.npz`、`.pkl`、`.pth`）已被 `.gitignore` 排除，请放在本地 `tict_gnn/data/`、`tict_gnn/outputs/` 或 `tict_gnn/checkpoints/`。详见 [tict_gnn/README.md](tict_gnn/README.md) 与 [tict_gnn/docs/algorithm.md](tict_gnn/docs/algorithm.md)。
 
 ---
 
@@ -183,6 +231,17 @@ python scripts/predict_ensemble.py --model-dir outputs/my_target --candidate-csv
 ```bash
 pytest tests/ -v -m "not requires_pymol"
 ```
+
+---
+
+## 常见问题（FAQ）
+
+- **提示 `PyMOL was not found on PATH`**：先激活 `conda activate papd-sites`，或者在 `bash scripts/reproduce.sh` 第三个参数传入预先准备好的 `candidates.csv`。
+- **`chains.yaml` 解析失败**：`load_chains` 只支持扁平的 `key: value` 行（例如 `partner_chains: A, D`），请勿使用 `[A, D]` 或多行缩进列表。
+- **配体链号不是 `C`**：若 Binder 或靶标链已占用 `C`，程序会自动改用 `A–Z` 里第一个空闲字母防止重名，共价键（`C13`–`CA`）不变。
+- **AF3 JSON 中 `unpairedMsa` / `pairedMsa` 为空**：默认模板保持空字符串以便快速生成；如你的 AF3 流程需要 MSA，可自行填充。
+- **AF3 输出目录格式**：同时兼容 AF3 3.0.1 的 `seed-<seed>_sample-<sample>/<name>_model.cif` 和旧版 `seed-1_sample*/*_model.cif`，样本数不限（1 个也可计算）。
+- **无 GPU 运行 `TICT_GNN`**：将 `--device cuda:0` 改为 `--device cpu`。
 
 ---
 

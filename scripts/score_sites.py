@@ -39,8 +39,8 @@ def main():
     )
     scored = score_frame(joined, args.n)
     if "site" not in scored.columns:
-        chain = args.binder_chain or "?"
-        scored.insert(0, "site", scored["folder_name"].map(lambda name: f"{name}:{chain}"))
+        chain = args.binder_chain.strip()
+        scored.insert(0, "site", scored["folder_name"].map(lambda name: f"{name}:{chain}" if chain else str(name)))
     scored["structure_reference"] = scored["folder_name"].map(
         lambda name: _reference(name, args.complex_dir, args.monomer_dir)
     )

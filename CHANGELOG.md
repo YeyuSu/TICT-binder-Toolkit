@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Added GitHub issue templates (`.github/ISSUE_TEMPLATE/bug_report.yml`, `feature_request.yml`).
+- Added CI/CodeQL status badges, requirements/runtime summary, module & script map, example scoring output table, `TICT_GNN` input format reference, and troubleshooting FAQ to `README.md` and `README_CN.md`.
+- Added repository overview schematic (`assets/overview.png`) and `TICT_GNN` architecture diagram (`tict_gnn/assets/tict_gnn_architecture.svg`).
+
+### Fixed
+- Omitted trailing `:?` placeholder from the `site` column in `scripts/score_sites.py` and `scripts/score_predictions.py` when `--binder-chain` is not provided; regenerated `examples/scoring/expected_sites.csv`.
+
 ## [2.1.0] - 2026-12-19
 
 ### Added

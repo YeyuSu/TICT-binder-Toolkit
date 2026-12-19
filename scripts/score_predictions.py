@@ -49,8 +49,8 @@ def main():
     joined = join_af3_runs(pd.read_csv(complex_csv), pd.read_csv(monomer_csv))
     scored = score_frame(joined, args.n)
     if "site" not in scored.columns:
-        chain = args.binder_chain or "?"
-        scored.insert(0, "site", scored["folder_name"].map(lambda name: f"{name}:{chain}"))
+        chain = args.binder_chain.strip()
+        scored.insert(0, "site", scored["folder_name"].map(lambda name: f"{name}:{chain}" if chain else str(name)))
     scored["structure_reference"] = scored["folder_name"].map(
         lambda name: f"complex={args.complex_dir.resolve() / name};monomer={args.monomer_dir.resolve() / name}"
     )

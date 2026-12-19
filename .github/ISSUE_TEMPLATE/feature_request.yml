@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest an improvement or new feature for TICT-binder-Toolkit
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use case / motivation
+      description: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the workflow, API, or CLI behavior you would like.
+    validations:
+      required: true
