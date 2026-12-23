@@ -51,7 +51,7 @@ TICT-binder-Toolkit/
 ├── data/                      # 配体说明 (LIGAND.md) 与 Boltz2 可选文件 (PAPDL.pkl)
 ├── examples/
 │   ├── input/                 # 论文示例复合物（6M3M NTD + 设计的 Binder）
-│   └── scoring/               # 最小示例打分输入表与预期输出表
+│   └── scoring/               # 17_100_6m3myellow_model 的真实 28 位点 AF3 指标表与预期输出
 ├── tict_gnn/                  # TICT_GNN 主动学习模块（PyTorch）
 ├── tests/                     # 单元测试与契约测试
 ├── environment.yml            # PAPD 位点工作流 conda 环境（含 PyMOL 与 RDKit）
@@ -128,7 +128,7 @@ GPU 训练请安装与本机 CUDA 版本匹配的 PyTorch。详细说明见 [tic
 - `site_rule`：`interface`（蛋白界面 `dASA`）或 `proximity`（距离阈值 Å）。
 - `cutoff`：阈值（`interface` 常用 `1.0`，`proximity` 常用 `5.0`）。
 
-> 注意：`chains.yaml` 由 `tict_toolkit/pipeline.py:load_chains` 的简化平面解析器读取，请勿使用 `[A, B]` 或多行列表写法。
+> 注意：`reproduce.sh` 面向蛋白–蛋白复合物；小分子与 DNA 体系请使用 `scripts/analyze_residues.py --type proximity` 与 `scripts/filter_binders.py`。`chains.yaml` 由 `tict_toolkit/pipeline.py:load_chains` 的简化平面解析器读取，请勿使用 `[A, B]` 或多行列表写法。
 
 直接运行仓库示例（链 `B` 为 Binder，链 `A` 为 SARS-CoV-2 核衣壳 NTD，PDB `6M3M`）：
 
@@ -156,23 +156,26 @@ python scripts/score_predictions.py \
 
 如果目录里尚未生成 `combined_analysis_results.csv`，脚本会自动先调用 `tict_toolkit.scoring.unified_analysis_runner`。
 
-没有 AF3 结果时，也可以用 [examples/scoring/](examples/scoring/README.md) 中的最小示例直接验证打分步骤：
+没有 AF3 结果时，也可以直接用 [examples/scoring/](examples/scoring/README.md) 中 `17_100_6m3myellow_model` 的 **真实 28 位点 AF3 指标表** 验证打分步骤：
 
 ```bash
 python scripts/score_sites.py \
   --complex-csv examples/scoring/complex_combined_analysis_results.csv \
   --monomer-csv examples/scoring/monomer_combined_analysis_results.csv \
-  --n 2 \
+  --binder-chain B \
+  --n 5 \
   --output /tmp/example_sites.csv
 ```
 
-输出示例（[examples/scoring/expected_sites.csv](examples/scoring/expected_sites.csv)，`--n 2`）：
+排名前 5 位点（[examples/scoring/expected_sites.csv](examples/scoring/expected_sites.csv)，`--binder-chain B --n 5`）：
 
 | `site` | `rank` | `score` | `selected` | `avg_rmsd` | `monomer_avg_rmsd` | `avg_sasa` | `monomer_avg_sasa` | `dihedral1_mean` | `monomer_dihedral1_mean_final` |
 | --- | ---: | ---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `17_100_6m3myellow_model_B_11_TRP_G` | 1 | `0.9755` | `True` | 0.35 | 5.20 | 8.5 | 260.0 | 8.0 | 62.0 |
-| `17_100_6m3myellow_model_B_24_TYR_G` | 2 | `0.6911` | `True` | 0.85 | 2.80 | 38.0 | 135.0 | 18.0 | 35.0 |
-| `17_100_6m3myellow_model_B_52_LEU_G` | 3 | `0.0631` | `False` | 2.40 | 1.20 | 95.0 | 70.0 | 40.0 | 14.0 |
+| `17_100_6m3myellow_met21:B` | 1 | `0.6837` | `True` | 2.0652 | 3.8892 | 20.8540 | 132.9620 | 17.2740 | 80.0920 |
+| `17_100_6m3myellow_tyr33:B` | 2 | `0.6576` | `True` | 1.7871 | 3.4054 | 18.1880 | 208.4460 | 68.8840 | 85.8660 |
+| `17_100_6m3myellow_val63:B` | 3 | `0.6445` | `True` | 0.9654 | 2.6987 | 42.9540 | 128.4080 | 52.8640 | 66.9280 |
+| `17_100_6m3myellow_phe47:B` | 4 | `0.6198` | `True` | 1.0840 | 2.2057 | 29.7200 | 133.5660 | 71.4980 | 50.9340 |
+| `17_100_6m3myellow_leu25:B` | 5 | `0.6091` | `True` | 2.4121 | 2.6746 | 35.1200 | 202.1840 | 40.4160 | 88.1100 |
 
 ### 分步命令
 
@@ -198,6 +201,9 @@ python scripts/score_sites.py --complex-csv complex/combined_analysis_results.cs
 | `avg_sasa` | 复合物 SASA | 越小越好 (-1) | 50 | 1/6 |
 | `monomer_dihedral1_mean_final` | 单体二面角 | 越大越好 (+1) | 30 | 1/6 |
 | `dihedral1_mean` | 复合物 `dihedral1_mean_final` | 越小越好 (-1) | 15 | 1/6 |
+
+- **二面角折叠公式**：单体与复合物两侧均先对 `C15-C7-C8-C9` 取 `mean(|angle|)`，再按 `dihedral1_mean_final = min(dihedral1_mean, 180 - dihedral1_mean)` 折叠到 `[0°, 90°]` 后参与打分。
+- **置信度指标（`ipTM` / `pLDDT`）**：用于上游 Binder/结构预筛选（`scripts/filter_binders.py`），最终位点打分仅使用上述 6 个 PAPD 特异指标。
 
 ---
 

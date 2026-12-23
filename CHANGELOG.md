@@ -5,16 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.1.1] - 2026-12-23
 
 ### Added
+- Replaced synthetic `examples/scoring/` fixture with real 28-site AlphaFold 3.0.1 metrics for `17_100_6m3myellow_model` (100% matched to Chain B in `examples/input/17_100_6m3myellow_model.cif`) and updated `expected_sites.csv` and README tables.
 - Populated `CITATION.cff`, `README.md`, and `README_CN.md` with the published bioRxiv preprint citation, BibTeX entry, and badge (`10.64898/2026.12.19.775462`).
+- Documented `dihedral1_mean_final` `[0°, 90°]` folding formula, `ipTM`/`pLDDT` pre-filtering distinction, `PAPDL.pkl` SHA-256 checksum, `template_PAPdscan.json` CCD `formula_weight` note, and `tict_gnn/configs/` template note.
 - Added GitHub issue templates (`.github/ISSUE_TEMPLATE/bug_report.yml`, `feature_request.yml`).
 - Added CI/CodeQL status badges, requirements/runtime summary, module & script map, example scoring output table, `TICT_GNN` input format reference, and troubleshooting FAQ to `README.md` and `README_CN.md`.
 - Added repository overview schematic (`assets/overview.png`) and `TICT_GNN` architecture diagram (`tict_gnn/assets/tict_gnn_architecture.svg`).
 
 ### Fixed
-- Omitted trailing `:?` placeholder from the `site` column in `scripts/score_sites.py` and `scripts/score_predictions.py` when `--binder-chain` is not provided; regenerated `examples/scoring/expected_sites.csv`.
+- Updated `_extract_chain_b_sequence` in `tict_toolkit/scoring/unified_analysis_runner.py` to fall back to the first standard protein chain when Chain B is absent (e.g., single-chain monomer CIFs).
+- Replaced bare `except:` with `except Exception:` in `tict_toolkit/analysis/interface_residues.py`.
+- Omitted trailing `:?` placeholder from the `site` column in `scripts/score_sites.py` and `scripts/score_predictions.py` when `--binder-chain` is not provided.
 
 ## [2.1.0] - 2026-12-19
 

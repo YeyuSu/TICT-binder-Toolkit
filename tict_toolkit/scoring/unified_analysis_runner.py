@@ -528,10 +528,12 @@ def _calculate_optimized_rmsd_matrix(cif_files: List[str],
 # Chain B sequence extraction and mutation site marking
 # ===========================================================================
 
-def _extract_chain_b_sequence(cif_file: str) -> str:
+def _extract_chain_b_sequence(cif_file: str, binder_chain: str = 'B') -> str:
     """
-    Extract one-letter amino acid sequence for Chain B (binder) from a CIF file.
+    Extract one-letter amino acid sequence for the binder chain from a CIF file.
 
+    Uses ``binder_chain`` (default ``'B'``). If that chain is absent (for example
+    in a single-chain monomer prediction), falls back to the first polymer chain.
     Sorted by residue sequence number; unknown residues are marked 'X'.
 
     Returns:
@@ -542,29 +544,33 @@ def _extract_chain_b_sequence(cif_file: str) -> str:
     try:
         parser = MMCIFParser(QUIET=True)
         structure = parser.get_structure('s', cif_file)
-        residues = []
+        chain_residues = {}
         for model in structure:
             for chain in model:
-                if chain.id == 'B':
-                    for residue in chain:
-                        if residue.id[0] == ' ':  # Standard amino acids only
-                            resseq = residue.id[1]
-                            resname = residue.resname.strip()
-                            try:
-                                aa = three_to_one(resname)
-                            except Exception:
-                                aa = 'X'
-                            residues.append((resseq, aa))
+                extracted = []
+                for residue in chain:
+                    if residue.id[0] == ' ':  # Standard amino acids only
+                        resseq = residue.id[1]
+                        resname = residue.resname.strip()
+                        try:
+                            aa = three_to_one(resname)
+                        except Exception:
+                            aa = 'X'
+                        extracted.append((resseq, aa))
+                if extracted:
+                    extracted.sort(key=lambda x: x[0])
+                    chain_residues[chain.id] = ''.join(aa for _, aa in extracted)
             break  # First model only
 
-        if not residues:
-            logger.warning(f"No Chain B residues found in {Path(cif_file).name}")
+        if not chain_residues:
+            logger.warning(f"No standard protein residues found in {Path(cif_file).name}")
             return ''
-
-        residues.sort(key=lambda x: x[0])
-        return ''.join(aa for _, aa in residues)
+        if binder_chain in chain_residues:
+            return chain_residues[binder_chain]
+        fallback_id = next(iter(chain_residues))
+        return chain_residues[fallback_id]
     except Exception as e:
-        logger.warning(f"Failed to extract Chain B sequence ({cif_file}): {e}")
+        logger.warning(f"Failed to extract binder sequence ({cif_file}): {e}")
         return ''
 
 

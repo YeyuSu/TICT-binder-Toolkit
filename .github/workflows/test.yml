@@ -86,7 +86,8 @@ jobs:
         python scripts/score_sites.py \
           --complex-csv examples/scoring/complex_combined_analysis_results.csv \
           --monomer-csv examples/scoring/monomer_combined_analysis_results.csv \
-          --n 2 \
+          --binder-chain B \
+          --n 5 \
           --output /tmp/ci_example_sites.csv
         python - << 'PY'
         import pandas as pd

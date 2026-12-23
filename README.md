@@ -51,7 +51,7 @@ TICT-binder-Toolkit/
 ├── data/                  # Ligand documentation (LIGAND.md) and optional Boltz2 ligand pickle (PAPDL.pkl)
 ├── examples/
 │   ├── input/             # Example binder–target complex (PDB 6M3M NTD + designed binder)
-│   └── scoring/           # Minimal synthetic AF3 metrics tables and expected ranked output
+│   └── scoring/           # Real 28-site AF3 metrics tables (17_100_6m3myellow_model) and expected ranked output
 ├── tict_gnn/              # TICT_GNN active-learning module (PyTorch)
 ├── tests/                 # Unit and contract test suite
 ├── environment.yml        # Pinned conda environment for the PAPD-site workflow (PyMOL + RDKit)
@@ -131,7 +131,7 @@ Prepare your complex CIF and a flat `key: value` chain-role file (see [examples/
 - `site_rule`: `interface` (protein interface `dASA`) or `proximity` (distance cutoff in Å).
 - `cutoff`: threshold value (`1.0` for `interface`, `5.0` for `proximity`).
 
-> **Note:** `chains.yaml` is parsed by a lightweight flat `key: value` parser (`tict_toolkit/pipeline.py:load_chains`). Avoid YAML list brackets (`[A, B]`) or multi-line blocks.
+> **Note:** `reproduce.sh` targets protein–protein complexes. For small-molecule or DNA targets, use `scripts/analyze_residues.py --type proximity` and `scripts/filter_binders.py`. `chains.yaml` is parsed by a lightweight flat `key: value` parser (`tict_toolkit/pipeline.py:load_chains`). Avoid YAML list brackets (`[A, B]`) or multi-line blocks.
 
 Run on the bundled example complex (chain `B` = binder, chain `A` = SARS-CoV-2 N-protein NTD, PDB `6M3M`):
 
@@ -162,23 +162,26 @@ python scripts/score_predictions.py \
 
 If `combined_analysis_results.csv` is not yet present in either directory, `score_predictions.py` automatically invokes `tict_toolkit.scoring.unified_analysis_runner` first.
 
-You can test the scoring step immediately without running AF3 using the synthetic fixture in [examples/scoring/](examples/scoring/README.md):
+You can test the scoring step immediately without running AF3 using the real 28-site AF3 metrics table for `17_100_6m3myellow_model` in [examples/scoring/](examples/scoring/README.md):
 
 ```bash
 python scripts/score_sites.py \
   --complex-csv examples/scoring/complex_combined_analysis_results.csv \
   --monomer-csv examples/scoring/monomer_combined_analysis_results.csv \
-  --n 2 \
+  --binder-chain B \
+  --n 5 \
   --output /tmp/example_sites.csv
 ```
 
-Example output ([examples/scoring/expected_sites.csv](examples/scoring/expected_sites.csv), `--n 2`):
+Top 5 ranked sites ([examples/scoring/expected_sites.csv](examples/scoring/expected_sites.csv), `--binder-chain B --n 5`):
 
 | `site` | `rank` | `score` | `selected` | `avg_rmsd` | `monomer_avg_rmsd` | `avg_sasa` | `monomer_avg_sasa` | `dihedral1_mean` | `monomer_dihedral1_mean_final` |
 | --- | ---: | ---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `17_100_6m3myellow_model_B_11_TRP_G` | 1 | `0.9755` | `True` | 0.35 | 5.20 | 8.5 | 260.0 | 8.0 | 62.0 |
-| `17_100_6m3myellow_model_B_24_TYR_G` | 2 | `0.6911` | `True` | 0.85 | 2.80 | 38.0 | 135.0 | 18.0 | 35.0 |
-| `17_100_6m3myellow_model_B_52_LEU_G` | 3 | `0.0631` | `False` | 2.40 | 1.20 | 95.0 | 70.0 | 40.0 | 14.0 |
+| `17_100_6m3myellow_met21:B` | 1 | `0.6837` | `True` | 2.0652 | 3.8892 | 20.8540 | 132.9620 | 17.2740 | 80.0920 |
+| `17_100_6m3myellow_tyr33:B` | 2 | `0.6576` | `True` | 1.7871 | 3.4054 | 18.1880 | 208.4460 | 68.8840 | 85.8660 |
+| `17_100_6m3myellow_val63:B` | 3 | `0.6445` | `True` | 0.9654 | 2.6987 | 42.9540 | 128.4080 | 52.8640 | 66.9280 |
+| `17_100_6m3myellow_phe47:B` | 4 | `0.6198` | `True` | 1.0840 | 2.2057 | 29.7200 | 133.5660 | 71.4980 | 50.9340 |
+| `17_100_6m3myellow_leu25:B` | 5 | `0.6091` | `True` | 2.4121 | 2.6746 | 35.1200 | 202.1840 | 40.4160 | 88.1100 |
 
 ### Step-by-step commands
 
@@ -208,6 +211,9 @@ $$s_i = \sigma\!\left(\text{direction}_i \cdot \frac{x_i / T_i - 1}{0.2}\right),
 | `dihedral1_mean` | Complex `dihedral1_mean_final` | Lower is better (-1) | 15 | 1/6 |
 
 The ranked table reports `site`, `rank`, `score`, `selected`, `reason`, `structure_reference`, and per-metric sigmoid columns.
+
+- **Dihedral folding:** `dihedral1` (`C15-C7-C8-C9`) is averaged as `mean(|angle|)` across samples and folded into `[0°, 90°]` via `dihedral1_mean_final = min(dihedral1_mean, 180 - dihedral1_mean)` on both monomer and complex sides before scoring.
+- **Model confidence metrics (`ipTM` / `pLDDT`):** used for upstream binder/structure pre-filtering (`scripts/filter_binders.py`), while final PAPD-site ranking uses the six PAPD-specific metrics above.
 
 ---
 

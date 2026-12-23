@@ -153,7 +153,7 @@ for target_chain in target_chains_list:
             
             try:
                 cmd.delete(sel_name)
-            except:
+            except Exception:
                 pass
         except Exception as e:
             print(f"Error analyzing chain {{target_chain}} against {{chain_other}}: {{e}}")

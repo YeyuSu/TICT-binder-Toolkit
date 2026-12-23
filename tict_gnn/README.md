@@ -66,7 +66,7 @@ or after the editable install.
 
 ## Prepare graph data
 
-Edit a config file first:
+The files in `configs/` (`chd_boltz2.yaml`, `ntd_af3_monomer.yaml`) are **example templates** pointing to local dataset paths that are not bundled in Git. Edit a copy first:
 
 ```bash
 cp configs/chd_boltz2.yaml configs/my_chd.yaml
