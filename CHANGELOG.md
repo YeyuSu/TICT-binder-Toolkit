@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.2] - 2026-12-23
+
+### Fixed
+- Fixed `find_json_files` in `tict_toolkit/scoring/unified_analysis_runner.py` to support single-job AF3 directories and prefer per-sample `seed-*_sample-*/*summary_confidences.json` files without double-counting the top-level best-model copy.
+- Added regression test in `tests/test_contract.py` and verified end-to-end on real AlphaFold 3 `PAPDGLY` prediction folders.
+
 ## [2.1.1] - 2026-12-23
 
 ### Added

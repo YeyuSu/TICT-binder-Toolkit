@@ -5,7 +5,7 @@ A toolkit for protein binder design, filtering, and analysis.
 Supports protein-protein, protein-small molecule, and protein-DNA complexes.
 """
 
-__version__ = "2.1.1"
+__version__ = "2.1.2"
 
 __all__ = ["config", "__version__"]
 __author__ = "TICT-binder-Toolkit Contributors"

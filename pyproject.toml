@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tict-binder-toolkit"
-version = "2.1.1"
+version = "2.1.2"
 description = "Toolkit for PAPD non-canonical amino acid site selection, AlphaFold 3 scoring, and TICT_GNN active-learning screening"
 readme = "README.md"
 license = {text = "MIT"}

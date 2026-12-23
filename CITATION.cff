@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite the accompanying bioRxiv preprint below."
 title: "TICT-binder-Toolkit"
-version: "2.1.1"
+version: "2.1.2"
 date-released: 2026-12-23
 type: software
 license: MIT
