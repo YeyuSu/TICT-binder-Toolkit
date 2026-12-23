@@ -24,7 +24,7 @@ from tict_toolkit.pipeline import (
     sequence_index,
 )
 from tict_toolkit.utils.cif_parser import parse_cif_sequence
-from tict_toolkit.scoring.unified_analysis_runner import find_valid_folders, list_model_cifs
+from tict_toolkit.scoring.unified_analysis_runner import find_json_files, find_valid_folders, list_model_cifs
 from tict_toolkit.scoring.join_metrics import join_af3_runs
 from tict_toolkit.scoring.weighted_sigmoid import WEIGHTS, score_frame
 from tict_toolkit.utils.file_utils import structure_id_from_path
@@ -283,6 +283,15 @@ ATOM 8 CA LEU B 12
             self.assertEqual([Path(path).name for path in folders], ["job_a"])
             one_job = find_valid_folders(str(work / "job_a"))
             self.assertEqual([Path(path).name for path in one_job], ["job_a"])
+            # Summary JSONs: prefer per-sample files without double-counting top-level copy
+            (work / "job_a" / "job_a_summary_confidences.json").write_text("{}", encoding="utf-8")
+            (sample / "job_a_seed-2_sample-0_summary_confidences.json").write_text("{}", encoding="utf-8")
+            multi = find_json_files(str(work))
+            single = find_json_files(str(work / "job_a"))
+            self.assertEqual(list(multi.keys()), ["job_a"])
+            self.assertEqual(list(single.keys()), ["job_a"])
+            self.assertEqual(len(multi["job_a"]), 1)
+            self.assertEqual(len(single["job_a"]), 1)
         finally:
             shutil.rmtree(work, ignore_errors=True)
 

@@ -813,19 +813,37 @@ def _check_folder_structure(folder_path: str) -> bool:
     return bool(list_model_cifs(folder_path))
 
 
+def _collect_job_summary_jsons(job_dir: str) -> List[str]:
+    """Collect per-sample summary_confidences.json files for one AF3 job.
+
+    Prefers files under ``seed-*_sample-*`` subdirectories so the top-level
+    best-model copy is not double-counted in averages. Falls back to top-level
+    ``*summary_confidences.json`` if no per-sample JSONs are present.
+    """
+    sample_jsons: List[str] = []
+    for sample_dir in sorted(Path(job_dir).glob("seed-*_sample-*")):
+        if sample_dir.is_dir():
+            sample_jsons.extend(str(p) for p in sorted(sample_dir.glob("*summary_confidences.json")))
+    if sample_jsons:
+        return sample_jsons
+    return sorted(glob.glob(os.path.join(job_dir, '*summary_confidences.json')))
+
+
 def find_json_files(base_path: str) -> Dict[str, List[str]]:
     id_files: Dict[str, List[str]] = {}
-    for dir_name in os.listdir(base_path):
-        dir_path = os.path.join(base_path, dir_name)
-        if not os.path.isdir(dir_path):
+    base = os.path.abspath(base_path)
+    if _check_folder_structure(base):
+        jsons = _collect_job_summary_jsons(base)
+        if jsons:
+            id_files[os.path.basename(base)] = jsons
+        return id_files
+    for dir_name in sorted(os.listdir(base)):
+        dir_path = os.path.join(base, dir_name)
+        if not os.path.isdir(dir_path) or dir_name.startswith('.'):
             continue
-        json_files = glob.glob(os.path.join(dir_path, '*summary_confidences.json'))
-        for sub in os.listdir(dir_path):
-            sub_path = os.path.join(dir_path, sub)
-            if os.path.isdir(sub_path):
-                json_files.extend(glob.glob(os.path.join(sub_path, '*summary_confidences.json')))
-        json_files = sorted(set(json_files))
-        id_files[dir_name] = json_files
+        jsons = _collect_job_summary_jsons(dir_path)
+        if jsons:
+            id_files[dir_name] = jsons
     return id_files
 
 
