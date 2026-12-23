@@ -124,9 +124,9 @@ class TestProposeExample(unittest.TestCase):
         self.assertEqual(len(partner["sequence"]), 138)
         self.assertEqual(partner_sequences(cif, chains), [{"id": "A", "sequence": partner["sequence"]}])
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn('title: ""', citation)
-        self.assertIn('doi: ""', citation)
-        self.assertIn('family-names: ""', citation)
+        self.assertIn("De novo design of target-activated fluorogenic proteins with an expanded amino acid alphabet", citation)
+        self.assertIn('doi: "10.64898/2026.12.19.775462"', citation)
+        self.assertIn("family-names:", citation)
 
     def test_example_mutation_and_yaml_share_the_site(self):
         work = Path(tempfile.mkdtemp())

@@ -2,6 +2,7 @@
 
 [English](README.md) | **中文**
 
+[![bioRxiv](https://img.shields.io/badge/bioRxiv-10.64898%2F2026.12.19.775462-b31b1b.svg)](https://www.biorxiv.org/content/10.64898/2026.12.19.775462v1)
 [![CI](https://github.com/YeyuSu/TICT-binder-Toolkit/actions/workflows/test.yml/badge.svg)](https://github.com/YeyuSu/TICT-binder-Toolkit/actions/workflows/test.yml)
 [![CodeQL](https://github.com/YeyuSu/TICT-binder-Toolkit/actions/workflows/codeql.yml/badge.svg)](https://github.com/YeyuSu/TICT-binder-Toolkit/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -254,4 +255,18 @@ pytest tests/ -v -m "not requires_pymol"
 
 ## 引用
 
-预印本即将发布，题目、作者和 DOI 将在发布后填入 [CITATION.cff](CITATION.cff)。
+如果本工具对你的研究有所帮助，请引用我们的 bioRxiv 预印本（另见 [CITATION.cff](CITATION.cff)）：
+
+> Jiang, Y., Su, Y., Zhang, W., Xie, W., Zhang, J., Li, Y., Huang, Y., Lou, X., Zheng, S., & Liu, T. (2026). *De novo design of target-activated fluorogenic proteins with an expanded amino acid alphabet.* **bioRxiv**. https://doi.org/10.64898/2026.12.19.775462
+
+```bibtex
+@article{jiang2026fluorogenic,
+  title   = {De novo design of target-activated fluorogenic proteins with an expanded amino acid alphabet},
+  author  = {Jiang, Yihaofan and Su, Yeyu and Zhang, Wei and Xie, Wei and Zhang, Jiayi and Li, Yuxuan and Huang, Yanjie and Lou, Xiaoding and Zheng, Shuangjia and Liu, Tao},
+  journal = {bioRxiv},
+  year    = {2026},
+  month   = dec,
+  doi     = {10.64898/2026.12.19.775462},
+  url     = {https://www.biorxiv.org/content/10.64898/2026.12.19.775462v1}
+}
+```

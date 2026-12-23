@@ -1,10 +1,59 @@
 cff-version: 1.2.0
-message: If you use this software, please cite it as below.
-title: ""
-authors:
-  - family-names: ""
-    given-names: ""
-doi: ""
+message: "If you use this software, please cite the accompanying bioRxiv preprint below."
+title: "TICT-binder-Toolkit"
+version: "2.1.0"
+date-released: 2026-12-19
 type: software
 license: MIT
 repository-code: https://github.com/YeyuSu/TICT-binder-Toolkit
+url: https://www.biorxiv.org/content/10.64898/2026.12.19.775462v1
+authors:
+  - family-names: "Jiang"
+    given-names: "Yihaofan"
+  - family-names: "Su"
+    given-names: "Yeyu"
+  - family-names: "Zhang"
+    given-names: "Wei"
+  - family-names: "Xie"
+    given-names: "Wei"
+  - family-names: "Zhang"
+    given-names: "Jiayi"
+  - family-names: "Li"
+    given-names: "Yuxuan"
+  - family-names: "Huang"
+    given-names: "Yanjie"
+  - family-names: "Lou"
+    given-names: "Xiaoding"
+  - family-names: "Zheng"
+    given-names: "Shuangjia"
+  - family-names: "Liu"
+    given-names: "Tao"
+preferred-citation:
+  type: article
+  title: "De novo design of target-activated fluorogenic proteins with an expanded amino acid alphabet"
+  authors:
+    - family-names: "Jiang"
+      given-names: "Yihaofan"
+    - family-names: "Su"
+      given-names: "Yeyu"
+    - family-names: "Zhang"
+      given-names: "Wei"
+    - family-names: "Xie"
+      given-names: "Wei"
+    - family-names: "Zhang"
+      given-names: "Jiayi"
+    - family-names: "Li"
+      given-names: "Yuxuan"
+    - family-names: "Huang"
+      given-names: "Yanjie"
+    - family-names: "Lou"
+      given-names: "Xiaoding"
+    - family-names: "Zheng"
+      given-names: "Shuangjia"
+    - family-names: "Liu"
+      given-names: "Tao"
+  doi: "10.64898/2026.12.19.775462"
+  journal: "bioRxiv"
+  year: 2026
+  month: 12
+  url: https://www.biorxiv.org/content/10.64898/2026.12.19.775462v1

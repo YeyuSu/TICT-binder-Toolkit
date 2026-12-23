@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Populated `CITATION.cff`, `README.md`, and `README_CN.md` with the published bioRxiv preprint citation, BibTeX entry, and badge (`10.64898/2026.12.19.775462`).
 - Added GitHub issue templates (`.github/ISSUE_TEMPLATE/bug_report.yml`, `feature_request.yml`).
 - Added CI/CodeQL status badges, requirements/runtime summary, module & script map, example scoring output table, `TICT_GNN` input format reference, and troubleshooting FAQ to `README.md` and `README_CN.md`.
 - Added repository overview schematic (`assets/overview.png`) and `TICT_GNN` architecture diagram (`tict_gnn/assets/tict_gnn_architecture.svg`).
